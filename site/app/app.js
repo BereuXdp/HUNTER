@@ -85,6 +85,7 @@
     shield: I('<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
     edit: I('<path d="M4 20h4L19 9a2.1 2.1 0 00-3-3L5 17z"/><path d="M14.5 7.5l3 3"/>'),
     cog: I('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/>'),
+    help: I('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 114 2c-.8.6-1.6 1-1.6 2M12 17h.01"/>'),
     trash: I('<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>'),
   };
 
@@ -106,6 +107,8 @@
   };
   const saveResolved = () => sessionStorage.setItem('hunter.resolved', JSON.stringify([...state.resolved]));
   const storeById = id => D.stores.find(s => s.id === id);
+  const findNota = id => D.notes.find(x => x.id === id) || D.entradas.find(x => x.id === id);
+  const genToken = () => { const c = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'; return Array.from(crypto.getRandomValues(new Uint8Array(43)), b => c[b % 64]).join(''); };
 
   const storeStatus = s => {
     if (s.pausada) return { key: 'pausada', html: pill('neutral', ic.minus, 'Coleta pausada') };
@@ -134,7 +137,7 @@
   function metrics(list) {
     let fat = 0, notas = 0, canc = 0, cancV = 0, cont = 0;
     for (const n of list) {
-      if (n.status === 'inutilizada') continue;
+      if (n.status === 'inutilizada' || n.mov === 'entrada') continue;
       notas++;
       if (n.status === 'cancelada') { canc++; cancV += n.valor; } else fat += n.valor;
       if (n.status === 'contingencia') cont++;
@@ -198,6 +201,8 @@
     downloads: { title: 'Downloads', icon: ic.zip, render: viewDownloads },
     alertas: { title: 'Alertas', icon: ic.bell, render: viewAlertas },
     acessos: { title: 'Equipe e contador', icon: ic.users, render: viewAcessos },
+    clientes: { title: 'Clientes e lojas', icon: ic.store, render: viewClientes },
+    ajuda: { title: 'Ajuda', icon: ic.help, render: viewAjuda },
     loja: { title: 'Unidade', icon: ic.store, render: viewLoja }, // #/loja/<id>, fora do menu
     config: { title: 'Configurações', icon: ic.cog, render: viewConfig }, // #/config/<aba>
   };
@@ -206,13 +211,13 @@
   /* [nome completo (menu lateral), nome curto (barra do celular)] */
   const NAV_LABEL = {
     visao: ['Visão geral', 'Início'], notas: ['Notas fiscais', 'Notas'], lojas: ['Lojas', 'Lojas'],
-    downloads: ['Downloads', 'ZIPs'], alertas: ['Alertas', 'Alertas'], acessos: ['Equipe e contador', 'Equipe'], config: ['Configurações', 'Ajustes'],
+    downloads: ['Downloads', 'ZIPs'], alertas: ['Alertas', 'Alertas'], acessos: ['Equipe e contador', 'Equipe'], config: ['Configurações', 'Ajustes'], ajuda: ['Ajuda', 'Ajuda'],
   };
   function renderMenu() {
     const n = computeAlerts().filter(a => a.sev !== 'info').length;
-    const act = current === 'loja' ? 'lojas' : current;
+    const act = current === 'loja' || current === 'clientes' ? 'lojas' : current;
     const link = id => `<a href="#/${id}" class="rail-btn ${act === id ? 'on' : ''}" aria-label="${ROUTES[id].title}"${act === id ? ' aria-current="page"' : ''}>${ROUTES[id].icon}<span class="lbl"><b>${NAV_LABEL[id][0]}</b><b class="s">${NAV_LABEL[id][1]}</b></span>${id === 'alertas' && n ? '<i class="badge"></i>' : ''}</a>`;
-    $('#menu').innerHTML = ['visao', 'notas', 'lojas', 'downloads', 'alertas'].map(link).join('') + '<span class="sep"></span>' + link('acessos') + link('config');
+    $('#menu').innerHTML = ['visao', 'notas', 'lojas', 'downloads', 'alertas'].map(link).join('') + '<span class="sep"></span>' + link('acessos') + link('config') + link('ajuda');
     $('#bellDot').hidden = !n;
   }
   function renderUser() {
@@ -633,7 +638,9 @@
 
   function filteredNotas() {
     const r = range(state.period), f = state.notas, q = f.q.trim().toLowerCase().replace(/\D/g, '') || f.q.trim().toLowerCase();
-    const base = inRange(r);
+    const mov = f.mov || 'all';
+    const entr = mov === 'saida' ? [] : D.entradas.filter(n => n.emissao >= r.from && n.emissao < r.to && (state.loja === 'all' || n.loja === state.loja));
+    const base = (mov === 'entrada' ? [] : inRange(r)).concat(entr).sort((a, z) => z.emissao - a.emissao);
     const byQ = !f.q.trim() ? base : base.filter(n => String(n.numero).includes(q) || n.chave.includes(q) || storeById(n.loja).nome.toLowerCase().includes(f.q.trim().toLowerCase()));
     const byTipo = f.tipo === 'all' ? byQ : byQ.filter(n => n.tipo === f.tipo);
     const counts = { all: byTipo.length };
@@ -655,27 +662,29 @@
     $('#view').innerHTML = `
       <div class="filters">
         <label class="search-wrap">${ic.search}<input class="search" id="q" type="search" placeholder="Buscar por número, chave ou loja" value="${esc(f.q)}" autocomplete="off"></label>
-        <select class="select" id="tipo" aria-label="Tipo"><option value="all">NFC-e e NF-e</option><option value="NFC-e" ${f.tipo === 'NFC-e' ? 'selected' : ''}>Só NFC-e</option><option value="NF-e" ${f.tipo === 'NF-e' ? 'selected' : ''}>Só NF-e</option></select>
+        <select class="select" id="tipo" aria-label="Tipo"><option value="all">Todos os tipos</option>${['NFC-e', 'NF-e', 'CF-e SAT'].map(t => `<option value="${t}" ${f.tipo === t ? 'selected' : ''}>Só ${t}</option>`).join('')}</select>
+        <select class="select" id="mov" aria-label="Movimento"><option value="all">Entradas e saídas</option><option value="saida" ${f.mov === 'saida' ? 'selected' : ''}>Saídas (vendas)</option><option value="entrada" ${f.mov === 'entrada' ? 'selected' : ''}>Entradas (compras)</option></select>
         <button class="btn btn-line" id="csv" style="margin-left:auto">${ic.csv}Exportar CSV</button>
       </div>
       <div class="chips" style="margin-bottom:16px">${chips.map(([k, l]) => `<button class="chip ${f.status === k ? 'on' : ''}" data-status="${k}">${l} <em>${int.format(counts[k])}</em></button>`).join('')}</div>
       <div class="card">
         <div class="summary">
           <div><span class="mono">Notas</span><b class="num">${int.format(list.length)}</b></div>
-          <div><span class="mono">Valor</span><b class="num">${money(m.fat)}</b></div>
+          <div><span class="mono">Valor</span><b class="num">${money(m.fat + list.reduce((a, n) => a + (n.mov === 'entrada' && n.status !== 'cancelada' ? n.valor : 0), 0))}</b></div>
           <div><span class="mono">Canceladas</span><b class="num">${int.format(m.canc)}</b></div>
         </div>
         ${slice.length ? `<div class="tbl-wrap"><table>
-          <thead><tr><th>Emissão</th><th>Tipo</th><th class="r">Número</th><th>Loja</th><th class="r">Valor</th><th>Status</th><th>Chave de acesso</th></tr></thead>
+          <thead><tr><th>Emissão</th><th>Tipo</th><th class="r">Número</th><th>Loja</th><th class="r">Valor</th><th>Status</th><th>Chave de acesso</th><th></th></tr></thead>
           <tbody>${slice.map(n => `
             <tr class="click" data-nota="${n.id}">
               <td class="num">${dt(n.emissao)}</td>
-              <td><span class="tag">${n.tipo}</span></td>
+              <td><span class="tag">${n.tipo}</span>${n.mov === 'entrada' ? ' <span class="tag tag-in">Entrada</span>' : ''}</td>
               <td class="r num">${int.format(n.numero)}</td>
               <td>${esc(storeById(n.loja).nome)}</td>
               <td class="r num">${n.valor ? money(n.valor) : '—'}</td>
               <td>${statusPill(n.status)}</td>
               <td class="chave">${n.chave.slice(0, 8)}…${n.chave.slice(-6)}</td>
+              <td class="r dlbtns"><button class="btn btn-ghost btn-sm" data-pdf="${n.id}" title="Abrir PDF">PDF</button><button class="btn btn-ghost btn-sm" data-xml="${n.id}" title="Baixar XML">XML</button></td>
             </tr>`).join('')}</tbody>
         </table></div>
         <div class="pager"><span>Mostrando ${int.format((f.page - 1) * per + 1)}–${int.format((f.page - 1) * per + slice.length)} de ${int.format(list.length)}</span>
@@ -686,23 +695,27 @@
     const qi = $('#q');
     let t; qi.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { f.q = qi.value; f.page = 1; const pos = qi.selectionStart; viewNotas(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }, 220); });
     $('#tipo').addEventListener('change', e => { f.tipo = e.target.value; f.page = 1; viewNotas(); });
+    $('#mov').addEventListener('change', e => { f.mov = e.target.value; f.page = 1; viewNotas(); });
     $('#csv').addEventListener('click', () => {
-      const rows = [['emissao', 'tipo', 'serie', 'numero', 'loja', 'cnpj', 'valor', 'status', 'chave']].concat(list.map(n => {
+      const rows = [['emissao', 'tipo', 'movimento', 'serie', 'numero', 'loja', 'cnpj', 'valor', 'status', 'chave']].concat(list.map(n => {
         const s = storeById(n.loja);
-        return [n.emissao.toISOString(), n.tipo, n.serie, n.numero, s.nome, cnpj(s.cnpj), n.valor.toFixed(2).replace('.', ','), STATUS[n.status].label, n.chave];
+        return [n.emissao.toISOString(), n.tipo, n.mov === 'entrada' ? 'Entrada' : 'Saída', n.serie, n.numero, s.nome, cnpj(s.cnpj), n.valor.toFixed(2).replace('.', ','), STATUS[n.status].label, n.chave];
       }));
       download(`hunter-notas-${state.period}.csv`, '\ufeff' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n'), 'text/csv');
       toast(`${plural(list.length, 'nota exportada', 'notas exportadas')} para CSV`);
     });
   }
 
+  const TIERS = [[2000, 'Até 2.000 notas'], [5000, 'Até 5.000 notas'], [15000, 'Até 15.000 notas'], [40000, 'Até 40.000 notas']];
+  const tierOf = n => TIERS.find(t => n <= t[0]) || [Infinity, 'Acima de 40.000 notas'];
+
   function viewLojas() {
     $('#pageSub').textContent = `${D.stores.length} lojas · coletor atual ${D.COLETOR_ATUAL}`;
-    $('#tools').innerHTML = `<button class="btn btn-ink" data-act="addstore">${ic.plus}Adicionar loja</button>`;
-    const r = range('hoje');
+    $('#tools').innerHTML = `<a class="btn btn-line" href="#/clientes">${ic.users}Clientes</a><button class="btn btn-ink" data-act="addstore">${ic.plus}Adicionar loja</button>`;
+    const r = range('hoje'), rm = range('mes');
     $('#view').innerHTML = `<section class="grid stores">
       ${D.stores.map(s => {
-        const m = metrics(inRange(r, s.id)), st = storeStatus(s);
+        const m = metrics(inRange(r, s.id)), st = storeStatus(s), nm = inRange(rm, s.id).length, tier = tierOf(nm);
         return `<article class="card store clickable" data-openstore="${s.id}" title="Clique para ver o painel desta loja" tabindex="0" role="link">
           <div class="store-h"><div><h3>${esc(s.nome)}</h3><small>${cnpj(s.cnpj)}${s.cidade ? ' · ' + esc(s.cidade) : ''}</small></div>${st.html}</div>
           <div class="kv">
@@ -710,6 +723,7 @@
             <div><span>Notas hoje</span><b class="num">${int.format(m.notas)}</b></div>
             <div><span>Última coleta</span><b>${s.ultimaColeta ? ago(s.ultimaColeta) : 'nunca'}</b></div>
             <div><span>Coletor</span><b>${s.versao ? `v${s.versao}${s.versao !== D.COLETOR_ATUAL ? ' · desatualizado' : ''}` : '—'}</b></div>
+            <div style="grid-column:span 2"><span>Plano</span><b>${tier[1]} <span class="muted" style="font-weight:400">· ${int.format(nm)}${tier[0] < Infinity ? ' de ' + int.format(tier[0]) : ''} neste mês</span></b></div>
             <div style="grid-column:span 2"><span>${pastasOf(s).length > 1 ? 'Pastas dos XMLs' : 'Pasta dos XMLs'}</span><b class="chave paths">${pastasOf(s).map(esc).join('<br>')}</b></div>
           </div>
           <div class="store-acts">
@@ -800,9 +814,398 @@
     </div>`;
   }
 
+  /* ================= CLIENTES E LOJAS (visão do operador) ================= */
+  function viewClientes() {
+    const mesAtual = range('mes'), mesAnt = range('mes-ant');
+    const xmlsDe = ids => D.notes.filter(n => ids.includes(n.loja)).length;
+    const emDe = (ids, r) => D.notes.filter(n => ids.includes(n.loja) && n.emissao >= r.from && n.emissao < r.to).length;
+    const rows = D.clientes.map(c => {
+      if (c.lojas) {
+        const lojas = c.lojas.map(storeById).filter(Boolean), ids = lojas.map(s => s.id);
+        return { c, lojas, unidades: lojas.length, usuarios: D.users.length, xmls: xmlsDe(ids), dez: emDe(ids, mesAtual), nov: emDe(ids, mesAnt) };
+      }
+      return { c, lojas: [], unidades: c.resumo.unidades, usuarios: c.resumo.usuarios, xmls: c.resumo.xmls, dez: c.resumo.dez, nov: c.resumo.nov };
+    });
+    const tot = k => rows.reduce((a, r) => a + r[k], 0);
+    $('#pageSub').textContent = 'Cada cliente é a empresa que contrata o Hunter. Dentro dele ficam as unidades: cada loja, com o seu CNPJ.';
+    $('#tools').innerHTML = `<a class="btn btn-line" href="#/lojas">${ic.store}Ver só as lojas</a><button class="btn btn-ink" data-act="newclient">${ic.plus}Novo cliente</button>`;
+    $('#view').innerHTML = `
+      <section class="kpis">
+        <div class="kpi"><span class="mono">XMLs guardados</span><b class="num">${int.format(tot('xmls'))}</b></div>
+        <div class="kpi"><span class="mono">Emitidos em ${mesNome(new Date())}</span><b class="num">${int.format(tot('dez'))}</b></div>
+        <div class="kpi"><span class="mono">Emitidos em ${mesNome(mesAnt.from)}</span><b class="num">${int.format(tot('nov'))}</b></div>
+      </section>
+      ${rows.map(r => `<div class="card client">
+        <div class="client-h">
+          <span class="avatar">${initials(r.c.nome)}</span>
+          <div class="client-t"><h3>${esc(r.c.nome)}</h3><small>${plural(r.unidades, 'unidade', 'unidades')} · ${plural(r.usuarios, 'usuário', 'usuários')} · cliente desde ${r.c.desde}</small><small>${int.format(r.xmls)} XMLs · ${int.format(r.dez)} no mês · ${int.format(r.nov)} no mês anterior</small></div>
+          <div class="client-a"><a class="btn btn-line btn-sm" href="#/visao">${ic.eye || ic.search}Ver como cliente</a><a class="btn btn-line btn-sm" href="#/acessos">${ic.users}Usuários</a></div>
+        </div>
+        <div class="client-l">${r.lojas.map(s => `<a class="client-s" href="#/loja/${s.id}"><b>${esc(s.nome)}</b><small>${cnpj(s.cnpj)}</small>${storeStatus(s).html}</a>`).join('')}
+          ${r.lojas.length ? '' : '<span class="muted" style="padding:6px 2px">Exemplo ilustrativo de outro cliente.</span>'}
+          <button class="btn btn-ghost btn-sm" data-act="addstore">${ic.plus}Adicionar unidade</button></div>
+      </div>`).join('')}`;
+  }
+
+  /* ================= CENTRAL DE AJUDA ================= */
+  const HELP_CATS = [
+    ['comecar', 'Começando', ic.home],
+    ['notas', 'Notas fiscais', ic.doc],
+    ['lojas', 'Lojas e coletor', ic.store],
+    ['equipe', 'Equipe e contador', ic.users],
+    ['problemas', 'Problemas e alertas', ic.bell],
+    ['ajustes', 'Ajustes e planos', ic.cog],
+  ];
+  /* **negrito** e `código` são aceitos nos textos */
+  const TUTORIAIS = [
+    { id: 'primeiros-passos', cat: 'comecar', t: 'Primeiros passos em 5 minutos', min: 5, destaque: true,
+      r: 'Do cadastro da loja até ver as primeiras notas chegando no painel.',
+      passos: [
+        ['Cadastre a loja', 'Em **Lojas**, clique em **Adicionar loja**. Informe o nome, o CNPJ e a pasta onde o sistema do caixa (PDV) salva os XMLs.'],
+        ['Baixe o instalador', 'No cartão da loja, clique em **Instalador**. Ele já vem configurado para aquela loja, com a chave dela dentro.'],
+        ['Instale no computador do caixa', 'Extraia o ZIP e dê dois cliques em `instalar.bat`. Aceite o pedido de administrador. Não precisa deixar nada aberto.'],
+        ['Espere a primeira coleta', 'O coletor envia a cada 2 horas e quando o computador liga. A loja muda de “Aguardando instalação” para “Online”.'],
+        ['Acompanhe e baixe', 'Veja o resumo em **Visão geral** e consulte as notas em **Notas fiscais**. No fim do mês, baixe o ZIP em **Downloads**.'],
+      ],
+      dicas: ['Cada instalador serve para uma loja só. Para outra loja, gere outro instalador.', 'Se as notas antigas demorarem, é normal: cada rodada envia até 5.000 XMLs.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['cadastrar-loja', 'instalar-coletor', 'visao-geral'] },
+
+    { id: 'visao-geral', cat: 'comecar', t: 'Entender a Visão geral', min: 3,
+      r: 'O que cada número, gráfico e aviso da tela inicial quer dizer.',
+      passos: [
+        ['Escolha o período', 'Use **Hoje, 7 dias, Mês atual ou Mês anterior**. Os números são comparados com o período equivalente anterior (setas verdes e vermelhas).'],
+        ['Leia os quatro números', '**Faturamento** (sem cancelamentos), **Notas emitidas**, **Ticket médio** e **Cancelamentos**.'],
+        ['Veja o gráfico', 'Passe o mouse (ou toque) nos pontos para ver o valor de cada dia. Cancelamentos ficam de fora do faturamento.'],
+        ['Confira as lojas', 'A tabela mostra a situação do coletor de cada loja. Clique numa loja para abrir o painel dela.'],
+        ['Olhe os alertas', 'Na lateral, **Alertas** avisa de loja sem sinal e notas em contingência. Resolva ou abra cada um.'],
+      ],
+      dicas: ['Notas de compra (entradas) não contam no faturamento.', 'A lista “ao vivo” mostra os últimos XMLs caçados pelo coletor.'],
+      abrir: ['Abrir Visão geral', '#/visao'], rel: ['alertas', 'painel-da-loja'] },
+
+    { id: 'cadastrar-loja', cat: 'lojas', t: 'Cadastrar uma loja', min: 3,
+      r: 'Adicione uma unidade com CNPJ e a pasta dos XMLs.',
+      passos: [
+        ['Abra Lojas e clique em Adicionar loja', 'O botão fica no alto da tela e também no último cartão da lista.'],
+        ['Preencha os dados', 'Nome como aparece no painel (ex.: Centro, Shopping), **CNPJ** e a **pasta** onde o PDV salva os XMLs, por exemplo `C:\\NFCe\\Autorizadas`.'],
+        ['Mais de uma pasta?', 'Se o PDV salva NFC-e e NF-e em lugares diferentes, use **Adicionar outra pasta**. O coletor lê de todas.'],
+        ['Salve e baixe o instalador', 'Depois de salvar, a loja fica em “Aguardando instalação” até o coletor enviar a primeira nota.'],
+      ],
+      dicas: ['O Hunter confere o CNPJ de cada XML. Nota de outro CNPJ é rejeitada, e o motivo aparece na página da loja.'],
+      abrir: ['Adicionar loja', '#/lojas'], rel: ['instalar-coletor', 'editar-loja'] },
+
+    { id: 'instalar-coletor', cat: 'lojas', t: 'Instalar o coletor no caixa', min: 4,
+      r: 'Passo a passo no computador onde o sistema da loja salva os XMLs.',
+      passos: [
+        ['Baixe o instalador da loja', 'Em **Lojas**, clique em **Instalador** no cartão da loja certa.'],
+        ['Leve ao computador do caixa', 'Use o computador onde as notas são salvas (o mesmo da pasta cadastrada).'],
+        ['Extraia e execute', 'Extraia o ZIP e dê dois cliques em `instalar.bat`. Aceite o pedido de administrador.'],
+        ['Pronto', 'Ele cria as tarefas no Agendador do Windows: envia a cada 2 horas e quando o computador liga. Não precisa deixar nada aberto.'],
+        ['Confirme no painel', 'Em até 2 horas a loja aparece como **Online** e as notas começam a chegar.'],
+      ],
+      dicas: ['O instalador vem configurado para uma loja só. Não use em outra loja.', 'Para mandar tudo de uma vez, abra o menu do coletor e escolha “Enviar tudo agora”.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['comandos-coletor', 'sem-sinal'] },
+
+    { id: 'editar-loja', cat: 'lojas', t: 'Editar, pausar ou remover uma unidade', min: 3,
+      r: 'Mude nome, CNPJ, pastas, plano e o tempo para avisar “sem sinal”.',
+      passos: [
+        ['Abra a edição', 'Em **Lojas**, clique no cartão da loja e depois em **Editar** (ou clique em Editar direto no cartão).'],
+        ['Ajuste os dados', 'Nome, CNPJ, razão social, cidade e as pastas dos XMLs. Se mudar o CNPJ, gere um novo instalador para o caixa.'],
+        ['Defina a guarda e o aviso', '**Guarda dos XMLs** (1, 3 ou 5 anos) e depois de quanto tempo sem sinal o painel avisa.'],
+        ['Pause quando precisar', 'Desligue **Coleta ativa** para pausar a unidade sem apagar o histórico.'],
+        ['Remover', 'No fim da gaveta, **Remover** apaga a loja e os XMLs dela. Não dá para desfazer.'],
+      ],
+      dicas: ['Prazos de guarda menores apagam arquivos antigos de forma definitiva. A lei fiscal pede 5 anos.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['trocar-token', 'plano-e-faixas'] },
+
+    { id: 'trocar-token', cat: 'lojas', t: 'Ver, copiar ou trocar o token da loja', min: 2,
+      r: 'O token é a chave que liga o coletor à loja.',
+      passos: [
+        ['Abra a edição da loja', 'O token fica na gaveta **Editar unidade**, na seção “Token da unidade”.'],
+        ['Copie quando for instalar', 'Use **Copiar**. Mostre só para quem instala o coletor.'],
+        ['Gere um novo se suspeitar de vazamento', '**Gerar novo token** desliga o coletor instalado.'],
+        ['Reinstale', 'Baixe o instalador de novo na página da loja e rode no computador do caixa.'],
+      ],
+      dicas: ['Se a loja parou de enviar logo depois de trocar o token, é este o motivo: falta rodar o instalador novo.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['instalar-coletor'] },
+
+    { id: 'painel-da-loja', cat: 'lojas', t: 'Ver o painel de uma loja', min: 2,
+      r: 'Números, histórico mensal e últimas notas de uma unidade só.',
+      passos: [
+        ['Abra a loja', 'Na Visão geral ou em Lojas, clique no nome da loja.'],
+        ['Troque de unidade', 'Use a lista no alto para pular para outra loja sem voltar.'],
+        ['Confira o plano', 'Veja a faixa de notas e quantas já foram emitidas no mês.'],
+        ['Exporte o histórico', 'Baixe os meses em CSV para comparar com a contabilidade.'],
+      ],
+      dicas: [], abrir: ['Abrir Lojas', '#/lojas'], rel: ['visao-geral'] },
+
+    { id: 'buscar-notas', cat: 'notas', t: 'Buscar e filtrar notas', min: 3, destaque: true,
+      r: 'Encontre qualquer nota por período, loja, tipo, situação ou chave.',
+      passos: [
+        ['Escolha período e loja', 'No alto de **Notas fiscais**, use os botões de período e a lista de lojas.'],
+        ['Busque', 'Digite o número da nota, a chave de acesso (inteira ou parte) ou o nome da loja.'],
+        ['Refine', 'Filtre por **tipo** (NFC-e, NF-e, CF-e SAT) e por **movimento** (saídas = vendas, entradas = compras).'],
+        ['Use as situações', 'Os botões **Autorizadas, Canceladas, Contingência e Inutilizadas** mostram quantas notas há em cada uma.'],
+        ['Abra uma nota', 'Clique na linha para ver detalhes, linha do tempo, copiar a chave ou baixar.'],
+      ],
+      dicas: ['“Exportar CSV” baixa exatamente o que está filtrado na tela.'],
+      abrir: ['Abrir Notas fiscais', '#/notas'], rel: ['baixar-xml-pdf', 'contingencia'] },
+
+    { id: 'baixar-xml-pdf', cat: 'notas', t: 'Baixar XML, PDF e planilha', min: 2,
+      r: 'Três formas de levar uma nota, ou várias, para fora do Hunter.',
+      passos: [
+        ['Uma nota só', 'Na tabela, use os botões **PDF** ou **XML** da linha. Também aparecem na gaveta de detalhes.'],
+        ['Várias notas em CSV', 'Filtre o que precisa e clique em **Exportar CSV** (abre no Excel).'],
+        ['O mês inteiro', 'Use **Downloads** para um ZIP organizado por loja e mês.'],
+      ],
+      dicas: ['O XML é o arquivo original, exatamente como foi emitido.'],
+      abrir: ['Abrir Notas fiscais', '#/notas'], rel: ['zip-contador'] },
+
+    { id: 'zip-contador', cat: 'notas', t: 'Enviar o mês para o contador', min: 3, destaque: true,
+      r: 'Gere o ZIP do mês anterior com todos os XMLs, separado por loja.',
+      passos: [
+        ['Abra Downloads', 'O mês anterior já vem selecionado.'],
+        ['Escolha as lojas', 'Marque todas ou só as que o contador atende.'],
+        ['Defina o que entra', 'Inclua ou não **cancelamentos, inutilizações e notas em contingência**.'],
+        ['Baixe o ZIP', 'O arquivo vem como `hunter-xmls-AAAA-MM.zip`, com pastas por loja (CNPJ) e por mês.'],
+        ['Ou dê acesso ao contador', 'Em **Equipe e contador**, convide-o com papel Contador: ele baixa sozinho, só leitura.'],
+      ],
+      dicas: ['Meses com muitos arquivos demoram um pouco para gerar. Escolha um período menor se precisar.'],
+      abrir: ['Abrir Downloads', '#/downloads'], rel: ['convidar-equipe'] },
+
+    { id: 'notas-entrada', cat: 'notas', t: 'Notas de entrada (compras) e certificado', min: 4,
+      r: 'Como o Hunter busca na SEFAZ as notas que a loja recebeu.',
+      passos: [
+        ['Abra a edição da loja', 'A seção **Notas de entrada (SEFAZ)** fica na gaveta Editar unidade.'],
+        ['Envie o certificado A1', 'Escolha o arquivo `.pfx` ou `.p12` e digite a senha dele. Depois clique em **Enviar certificado**.'],
+        ['Deixe o Hunter trabalhar', 'Ele registra a “Ciência da Operação” nas notas novas, que é o que a SEFAZ exige para liberar o XML completo.'],
+        ['Consulte', 'Em **Notas fiscais**, filtre **Movimento › Entradas (compras)**. Elas aparecem com a etiqueta “Entrada”.'],
+      ],
+      dicas: ['Entradas não somam no faturamento.', 'O certificado fica por loja. Cada CNPJ usa o seu.'],
+      abrir: ['Abrir Notas fiscais', '#/notas'], rel: ['buscar-notas'] },
+
+    { id: 'contingencia', cat: 'problemas', t: 'Notas em contingência', min: 2,
+      r: 'O que são e quando se preocupar.',
+      passos: [
+        ['Entenda', 'Contingência é a nota emitida sem internet, ainda sem autorização da SEFAZ.'],
+        ['Acompanhe', 'Elas aparecem com a situação “Em contingência”. Quando a versão autorizada chega, o Hunter atualiza sozinho.'],
+        ['Fique atento às 24 horas', 'Depois de 24 h sem autorização o painel mostra um alerta.'],
+        ['Resolva no PDV', 'Abra o sistema do caixa e transmita as notas pendentes.'],
+      ],
+      dicas: ['Uma nota em contingência por pouco tempo é normal. O problema é ela ficar parada.'],
+      abrir: ['Ver notas em contingência', '#/notas'], rel: ['alertas'] },
+
+    { id: 'alertas', cat: 'problemas', t: 'Trabalhar com os alertas', min: 2,
+      r: 'Ler, resolver e reabrir os avisos do painel.',
+      passos: [
+        ['Abra Alertas', 'O ponto laranja no menu e no sino indica que há avisos.'],
+        ['Entenda a cor', 'Vermelho: loja sem sinal. Laranja: contingência há mais de 24 h. Azul: informação (coletor desatualizado).'],
+        ['Use as ações', 'Cada alerta tem botões como **Ver loja**, **Ver notas** ou **Baixar instalador**.'],
+        ['Marque como resolvido', 'Quando tratar, clique em **Resolvido**. Dá para reabrir os resolvidos na mesma tela.'],
+      ],
+      dicas: [], abrir: ['Abrir Alertas', '#/alertas'], rel: ['sem-sinal', 'contingencia'] },
+
+    { id: 'sem-sinal', cat: 'problemas', t: 'A loja aparece “Sem sinal”', min: 3, destaque: true,
+      r: 'Checklist para voltar a receber as notas.',
+      passos: [
+        ['Veja o horário', 'Em Lojas, confira a “Última coleta”. O aviso aparece depois do tempo definido para a unidade (3 horas por padrão).'],
+        ['Verifique o caixa', 'O computador pode estar desligado ou sem internet. Ligue e espere a próxima rodada (até 2 h).'],
+        ['Rode o menu do coletor', 'Abra `hunter-agente.exe` como administrador e escolha **Ver situação**.'],
+        ['Reinstale se precisar', 'Se o coletor foi removido, baixe o instalador da loja e rode de novo.'],
+        ['Confirme', 'Se você gerou token novo, o instalador antigo não funciona mais.'],
+      ],
+      dicas: ['Nada se perde: as notas ficam na pasta da loja e sobem quando a conexão voltar.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['comandos-coletor', 'trocar-token'] },
+
+    { id: 'comandos-coletor', cat: 'lojas', t: 'Menu e comandos do coletor', min: 3,
+      r: 'Forçar envio, enviar só um mês ou ver o que foi rejeitado.',
+      passos: [
+        ['Abra o menu', 'Dê dois cliques em `hunter-agente.exe` (em `C:\\ProgramData\\Hunter`) e aceite o pedido de administrador.'],
+        ['Escolha a opção', '**Enviar tudo agora**, **Enviar só um mês** (ex.: 10/2026), **Enviar só um ano**, **Ver situação** ou **Instalar neste computador**.'],
+        ['Ou use o terminal', 'No Prompt de Comando como administrador: `hunter-agente.exe enviar-tudo`, `enviar-tudo --mes 2026-10`, `status`, `executar`, `desinstalar`.'],
+      ],
+      dicas: ['`executar` é a rodada normal (a que o Agendador chama). `desinstalar` remove as tarefas e mantém os dados.', '“Rejeitados” são XMLs que o Hunter não aceita, por exemplo de outro CNPJ.'],
+      abrir: ['Ir para Lojas', '#/lojas'], rel: ['instalar-coletor', 'sem-sinal'] },
+
+    { id: 'convidar-equipe', cat: 'equipe', t: 'Convidar equipe e contador', min: 3, destaque: false,
+      r: 'Dê acesso por papel e escolha as lojas de cada pessoa.',
+      passos: [
+        ['Abra Equipe e contador', 'Clique em **Convidar**.'],
+        ['Informe nome e e-mail', 'A pessoa recebe um e-mail para criar a senha.'],
+        ['Escolha o papel', '**Administrador**: tudo. **Operador**: consulta e baixa. **Contador**: somente leitura.'],
+        ['Escolha as lojas', 'Marque só as unidades que ela pode ver.'],
+        ['Remova quando sair', 'Use **Remover** na linha da pessoa. O acesso termina na hora.'],
+      ],
+      dicas: ['O contador entra com login próprio e não consegue alterar nada.', 'A coluna “Acesso” mostra se a conta está liberada ou em período de teste.'],
+      abrir: ['Abrir Equipe', '#/acessos'], rel: ['zip-contador'] },
+
+    { id: 'config', cat: 'ajustes', t: 'Configurações: avisos, coleta e segurança', min: 4,
+      r: 'Ajuste os avisos por e-mail, a guarda dos XMLs e a sua senha.',
+      passos: [
+        ['Abra Configurações', 'As abas são **Perfil, Rede e empresa, Notificações, Coleta e arquivos e Segurança**.'],
+        ['Notificações', 'Escolha para qual e-mail vão os avisos e quais eventos geram e-mail (sem sinal, contingência, versão nova, resumos).'],
+        ['Coleta e arquivos', 'Defina o padrão do “sem sinal” e a guarda dos XMLs. Cada loja pode ter o seu valor em Lojas › Editar.'],
+        ['Segurança', 'Troque a senha, ligue a verificação em duas etapas e encerre sessões que você não reconhece.'],
+      ],
+      dicas: ['A guarda recomendada é de 5 anos, que é o que a legislação fiscal pede.'],
+      abrir: ['Abrir Configurações', '#/config'], rel: ['plano-e-faixas'] },
+
+    { id: 'plano-e-faixas', cat: 'ajustes', t: 'Entender o plano e a faixa de notas', min: 2,
+      r: 'Como o preço de cada loja é calculado.',
+      passos: [
+        ['Cobrança por loja', 'O valor é por loja, por mês, conforme a quantidade de notas emitidas.'],
+        ['Faixas', 'Até 2.000, 5.000, 15.000 ou 40.000 notas por mês. Acima de 40.000, o valor é sob consulta.'],
+        ['Acompanhe o uso', 'Em Lojas, o cartão mostra algo como “188 de 2.000 neste mês”.'],
+        ['Tudo incluído', 'Coleta automática, painel da rede, ZIP do mês e acesso do contador valem em todas as faixas.'],
+      ],
+      dicas: ['Dúvidas de cobrança: fale com a Suporte+.'],
+      abrir: ['Ver Lojas', '#/lojas'], rel: ['config'] },
+  ];
+
+  const hmd = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>');
+  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const helpState = { q: '', cat: 'all', view: 'tuts', open: new Set(['comecar']) };
+  const FAQ = [
+    ['A loja aparece "Sem sinal". O que faço?', 'O computador da loja está desligado, sem internet ou o coletor foi removido. Ligue o computador e, se continuar, rode Ver situação no coletor ou instale de novo.'],
+    ['Instalei agora e as notas antigas ainda não apareceram.', 'Cada rodada envia até 5.000 XMLs; o resto vai nas próximas, a cada 2h. Para mandar tudo de uma vez, use Enviar tudo agora no coletor.'],
+    ['A internet da loja caiu. Perdi alguma nota?', 'Não. Os XMLs continuam na pasta do sistema e o coletor envia tudo quando a conexão voltar.'],
+    ['O que são os "rejeitados"?', 'XMLs que o Hunter não aceita, por exemplo de outro CNPJ (outra loja). O motivo aparece na página da loja e em Ver situação. Quando o Hunter passa a aceitar um tipo novo de XML, o coletor reenvia os rejeitados sozinho.'],
+    ['Apareceu "Abra como administrador" ou "Permission denied".', 'Clique com o botão direito no hunter-agente.exe (ou no PowerShell) e escolha Executar como administrador.'],
+    ['Gerei um token novo e a loja parou de enviar.', 'Token novo desliga o coletor antigo. Baixe o instalador de novo na página da loja e rode no computador da loja.'],
+    ['O que é nota "em contingência"?', 'Nota emitida sem internet, ainda sem autorização da SEFAZ. Quando a versão autorizada chega, o Hunter atualiza sozinho. Depois de 24h, o painel avisa.'],
+    ['Como mando o mês para o contador?', 'Em Downloads, baixe o ZIP do mês. Ou cadastre o contador em Equipe e contador: ele entra com login próprio, só de leitura.'],
+    ['Por quanto tempo os XMLs ficam guardados?', 'Pelo prazo do plano de cada loja (1, 3 ou 5 anos).'],
+  ];
+  /* imagens de cada tutorial: [arquivo, legenda, passo (0 = primeiro)] */
+  const AJ = '../assets/ajuda/';
+  const TUT_IMGS = {
+    'primeiros-passos': [['adicionar-loja', 'Em Lojas, clique em Adicionar loja e preencha nome, CNPJ e pasta.', 0], ['lojas', 'No cartão da loja, o botão Instalador baixa o coletor já configurado.', 1], ['visao', 'A Visão geral mostra o faturamento, as notas e a situação de cada loja.', 4]],
+    'visao-geral': [['visao', 'Visão geral: períodos no alto, números, gráfico, lojas e alertas.', 0]],
+    'cadastrar-loja': [['lojas', 'O botão Adicionar loja fica no alto da tela de Lojas.', 0], ['adicionar-loja', 'Preencha nome, CNPJ e a pasta onde o PDV salva os XMLs.', 1]],
+    'instalar-coletor': [['lojas', 'Clique em Instalador no cartão da loja certa.', 0]],
+    'editar-loja': [['loja-edit', 'A gaveta Editar unidade: dados, pastas, guarda dos XMLs e coleta ativa.', 1]],
+    'trocar-token': [['loja-token', 'No fim da gaveta de edição: copiar ou gerar um novo token.', 1]],
+    'painel-da-loja': [['loja-dash', 'O painel de uma loja: números, histórico por mês e últimas notas.', 0]],
+    'buscar-notas': [['notas', 'Período, loja, busca, tipo e movimento ficam no alto da tela.', 0], ['nota-detalhe', 'Clique numa linha para ver os detalhes da nota.', 4]],
+    'baixar-xml-pdf': [['notas', 'Os botões PDF e XML ficam no fim de cada linha.', 0], ['nota-detalhe', 'Os mesmos botões aparecem nos detalhes da nota.', 0]],
+    'zip-contador': [['downloads', 'Escolha o mês e as lojas, defina o que entra e baixe o ZIP.', 0], ['acessos', 'Ou dê um login de contador, somente leitura.', 4]],
+    'notas-entrada': [['loja-cert', 'Envie o certificado A1 na edição da loja.', 1], ['notas-entrada', 'Filtre Movimento › Entradas para ver as compras.', 3]],
+    'contingencia': [['alertas', 'O alerta de contingência aparece em Alertas depois de 24 horas.', 2]],
+    'alertas': [['alertas', 'Cada alerta traz botões de ação e o botão Resolvido.', 0]],
+    'sem-sinal': [['lojas', 'A loja sem comunicação aparece com a etiqueta Sem sinal.', 0], ['alertas', 'O alerta diz há quanto tempo a loja não envia.', 1]],
+    'convidar-equipe': [['convidar', 'Informe nome, e-mail, papel e as lojas que a pessoa pode ver.', 1], ['acessos', 'A lista mostra o papel, o acesso e o último acesso de cada pessoa.', 4]],
+    'config': [['config', 'As abas de Configurações ficam à esquerda.', 0]],
+    'plano-e-faixas': [['lojas', 'Cada cartão mostra a faixa e o uso do mês.', 2]],
+  };
+  const THUMB_CROP = { 'loja-edit': 'dr', 'loja-cert': 'dr', 'loja-token': 'dr', 'nota-detalhe': 'dr', convidar: 'md', 'adicionar-loja': 'md' };
+  const thumbOf = t => (TUT_IMGS[t.id] || [['lojas']])[0][0];
+
+  const SCREENS = {
+    visao: 'Visão geral', 'painel-da-loja-x': '', lojas: 'Lojas e coletores', 'adicionar-loja': 'Adicionar loja', 'loja-edit': 'Editar unidade',
+    'loja-cert': 'Certificado digital da loja', 'loja-token': 'Token da unidade', 'loja-dash': 'Painel de uma loja', clientes: 'Clientes e lojas',
+    notas: 'Notas fiscais', 'nota-detalhe': 'Detalhe da nota', 'notas-entrada': 'Notas de entrada (compras)', downloads: 'Downloads · ZIP do mês',
+    acessos: 'Equipe e contador', convidar: 'Convidar pessoa', alertas: 'Alertas', config: 'Configurações',
+  };
+  delete SCREENS['painel-da-loja-x'];
+  const screenTuts = f => TUTORIAIS.filter(t => (TUT_IMGS[t.id] || []).some(m => m[0] === f));
+  const screenCat = f => (screenTuts(f)[0] || { cat: 'lojas' }).cat;
+  const catName = id => HELP_CATS.find(c => c[0] === id)[1];
+
+  const tutCard = t => `<a class="tut" href="#/ajuda/${t.id}">
+      <span class="tut-img ${THUMB_CROP[thumbOf(t)] || ''}"><img src="${AJ}${thumbOf(t)}.jpg" alt="" loading="lazy"></span>
+      <span class="tut-b"><b>${esc(t.t)}</b><small>${t.passos.length} passos · ${t.min} min</small></span></a>`;
+  const shotCard = f => {
+    const ts = screenTuts(f);
+    return `<div class="tut gal"><button type="button" class="tut-img full" data-zoom="${AJ}${f}.jpg" data-cap="${esc(SCREENS[f])}" aria-label="Ampliar ${esc(SCREENS[f])}"><img src="${AJ}${f}.jpg" alt="${esc(SCREENS[f])}" loading="lazy"></button>
+      <span class="tut-b"><b>${esc(SCREENS[f])}</b><small>${ts.length ? ts.map(t => `<a href="#/ajuda/${t.id}">${esc(t.t)}</a>`).join('') : 'Tela do operador'}</small></span></div>`;
+  };
+
+  function viewAjuda() {
+    const tut = TUTORIAIS.find(x => x.id === routeParam);
+    if (routeParam && !tut) { history.replaceState(null, '', '#/ajuda'); }
+    document.title = (tut ? tut.t + ' · Ajuda' : 'Ajuda') + ' · Hunter';
+    if (tut) return viewTutorial(tut);
+    $('#pageSub').textContent = 'Aprenda a usar cada parte do Hunter, com passo a passo e imagens.';
+    $('#tools').innerHTML = '';
+    const syncAll = () => { const all = [...document.querySelectorAll('#hlist details.hgrp')]; const b = $('#hall'); if (b && all.length) b.textContent = all.every(d => d.open) ? 'Recolher tudo' : 'Expandir tudo'; };
+    const draw = () => {
+      const q = norm(helpState.q.trim()), gal = helpState.view === 'telas';
+      const items = gal ? Object.keys(SCREENS).filter(f => !q || norm(SCREENS[f] + ' ' + screenTuts(f).map(t => t.t).join(' ')).includes(q))
+        : TUTORIAIS.filter(t => !q || norm([t.t, t.r, ...t.passos.flat()].join(' ')).includes(q));
+      const catOf = x => gal ? screenCat(x) : x.cat;
+      const count = id => items.filter(x => catOf(x) === id).length;
+      $('#hcats').innerHTML = `<button class="chip ${helpState.cat === 'all' ? 'on' : ''}" data-hcat="all">Todos <em>${items.length}</em></button>` +
+        HELP_CATS.map(c => `<button class="chip ${helpState.cat === c[0] ? 'on' : ''}" data-hcat="${c[0]}">${c[1]} <em>${count(c[0])}</em></button>`).join('');
+      document.querySelectorAll('[data-hview]').forEach(b => b.classList.toggle('on', b.dataset.hview === (gal ? 'telas' : 'tuts')));
+      const groups = HELP_CATS.filter(c => (helpState.cat === 'all' || helpState.cat === c[0]) && count(c[0]));
+      const force = !!q || helpState.cat !== 'all';
+      $('#hlist').innerHTML = groups.length ? groups.map(c => `<details class="hgrp" data-g="${c[0]}" ${force || helpState.open.has(c[0]) ? 'open' : ''}><summary class="hsec"><span>${c[1]} <em>${count(c[0])}</em></span><i aria-hidden="true"></i></summary>
+          <div class="tuts">${items.filter(x => catOf(x) === c[0]).map(gal ? shotCard : tutCard).join('')}</div></details>`).join('')
+        : `<div class="empty">${ic.search}<b>Nada encontrado</b>Tente outras palavras, como “loja”, “contador” ou “XML”.</div>`;
+      document.querySelectorAll('[data-hcat]').forEach(b => b.addEventListener('click', () => { helpState.cat = b.dataset.hcat; draw(); }));
+      document.querySelectorAll('#hlist details.hgrp').forEach(d => d.addEventListener('toggle', () => { if (force) return; d.open ? helpState.open.add(d.dataset.g) : helpState.open.delete(d.dataset.g); syncAll(); }));
+      syncAll();
+      document.querySelectorAll('#hlist [data-zoom]').forEach(b => b.addEventListener('click', () => zoomImg(b.dataset.zoom, b.dataset.cap)));
+    };
+    $('#view').innerHTML = `
+      <div class="hbar">
+        <div class="hrow">
+          <label class="search-wrap">${ic.search}<input class="search" id="hq" type="search" placeholder="Buscar (ex.: instalar, contador, nota)" value="${esc(helpState.q)}" autocomplete="off"></label>
+          <button type="button" class="btn btn-line" id="hall">Expandir tudo</button><div class="seg" role="group" aria-label="Modo de exibição"><button type="button" data-hview="tuts">Tutoriais</button><button type="button" data-hview="telas">Galeria de telas</button></div>
+        </div>
+        <div class="hcats" id="hcats"></div>
+      </div>
+      <div id="hlist"></div>
+      <h2 class="hsec" style="margin-top:44px">Dúvidas comuns</h2>
+      <div class="faq">${FAQ.map(([q, a]) => `<details class="qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+      <p class="muted hfoot">Não achou o que precisava? Fale com a Suporte+ em <a href="https://suportemais.com" target="_blank" rel="noopener">suportemais.com</a>.</p>`;
+    draw();
+    const hq = $('#hq');
+    hq.addEventListener('input', () => { helpState.q = hq.value; draw(); });
+    $('#hall').addEventListener('click', () => {
+      const ds = [...document.querySelectorAll('#hlist details.hgrp')], open = !ds.every(d => d.open);
+      helpState.open = new Set(open ? HELP_CATS.map(c => c[0]) : []);
+      ds.forEach(d => { d.open = open; }); syncAll();
+    });
+    document.querySelectorAll('[data-hview]').forEach(b => b.addEventListener('click', () => { helpState.view = b.dataset.hview; draw(); }));
+  }
+
+  function zoomImg(src, cap) {
+    const o = document.createElement('div');
+    o.className = 'zoom';
+    o.innerHTML = `<figure><img src="${src}" alt=""><figcaption>${esc(cap)}</figcaption></figure><button class="x" aria-label="Fechar">${ic.x}</button>`;
+    const close = () => { o.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    o.addEventListener('click', close); document.addEventListener('keydown', onKey);
+    document.body.appendChild(o);
+  }
+
+  function viewTutorial(t) {
+    const cat = HELP_CATS.find(c => c[0] === t.cat);
+    const idx = TUTORIAIS.indexOf(t), prev = TUTORIAIS[idx - 1], next = TUTORIAIS[idx + 1];
+    const imgs = TUT_IMGS[t.id] || [];
+    $('#pageTitle').textContent = t.t;
+    $('#pageSub').textContent = `${cat[1]} · ${t.passos.length} passos · ${t.min} min`;
+    $('#tools').innerHTML = `<a class="btn btn-line" href="#/ajuda">← Tutoriais</a><a class="btn btn-ink" href="${t.abrir[1]}">${t.abrir[0]} →</a>`;
+    const fig = ([f, cap]) => `<figure class="shot"><button type="button" data-zoom="${AJ}${f}.jpg" data-cap="${esc(cap)}" aria-label="Ampliar imagem"><img src="${AJ}${f}.jpg" alt="${esc(cap)}" loading="lazy"></button><figcaption>${esc(cap)}</figcaption></figure>`;
+    $('#view').innerHTML = `
+      <div class="tut-page">
+        <p class="lead">${esc(t.r)}</p>
+        <ol class="tsteps">${t.passos.map(([h, p], i) => `<li><span class="n">${i + 1}</span><div class="tc"><b>${esc(h)}</b><p>${hmd(p)}</p>${imgs.filter(m => m[2] === i).map(fig).join('')}</div></li>`).join('')}</ol>
+        ${t.dicas.length ? `<div class="tips"><b>Bom saber</b><ul>${t.dicas.map(d => `<li>${hmd(d)}</li>`).join('')}</ul></div>` : ''}
+        ${t.rel && t.rel.length ? `<div class="see"><span class="mono">Veja também</span>${t.rel.map(id => TUTORIAIS.find(x => x.id === id)).filter(Boolean).map(x => `<a href="#/ajuda/${x.id}">${esc(x.t)}</a>`).join('')}</div>` : ''}
+        <div class="useful"><span>Este tutorial ajudou?</span><button class="btn btn-line btn-sm" data-thanks="1">Sim</button><button class="btn btn-line btn-sm" data-thanks="0">Não</button></div>
+        <nav class="tut-nav">${prev ? `<a href="#/ajuda/${prev.id}"><small class="mono">Anterior</small>${esc(prev.t)}</a>` : '<span></span>'}${next ? `<a class="r" href="#/ajuda/${next.id}"><small class="mono">Próximo</small>${esc(next.t)}</a>` : ''}</nav>
+      </div>`;
+    document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoomImg(b.dataset.zoom, b.dataset.cap)));
+    document.querySelectorAll('[data-thanks]').forEach(b => b.addEventListener('click', () => {
+      toast(b.dataset.thanks === '1' ? 'Que bom! Obrigado pelo retorno.' : 'Obrigado. Vamos melhorar este tutorial.');
+      b.closest('.useful').innerHTML = '<span class="muted">Obrigado pelo retorno.</span>';
+    }));
+  }
+
   const PAPEIS = {
     Administrador: { cls: 'info', icon: ic.shield, desc: 'Vê e gerencia tudo' },
-    Gerente: { cls: 'neutral', icon: ic.store, desc: 'Vê só as lojas permitidas' },
+    Operador: { cls: 'neutral', icon: ic.store, desc: 'Consulta e baixa as lojas permitidas' },
     Contador: { cls: 'good', icon: ic.doc, desc: 'Somente leitura e download' },
   };
   function viewAcessos() {
@@ -813,11 +1216,12 @@
       <div class="note-box">${ic.shield}<div><b style="color:var(--ink)">Seu contador entra com login próprio.</b> Ele só consegue ver e baixar os XMLs das lojas que você liberar, sem alterar nada.</div></div>
       <div class="card">
         <div class="tbl-wrap"><table>
-          <thead><tr><th>Pessoa</th><th>Papel</th><th>Lojas</th><th>Último acesso</th><th></th></tr></thead>
+          <thead><tr><th>Pessoa</th><th>Papel</th><th>Lojas</th><th>Acesso</th><th>Último acesso</th><th></th></tr></thead>
           <tbody>${D.users.map(u => `<tr>
             <td><div class="user-cell"><span class="avatar">${initials(u.nome)}</span><div><b>${esc(u.nome)}${u.email === session.email ? ' <span class="muted">(você)</span>' : ''}</b><small>${esc(u.email)}</small></div></div></td>
             <td>${pill(PAPEIS[u.papel].cls, PAPEIS[u.papel].icon, u.papel === 'Contador' ? 'Contador · leitura' : u.papel)}</td>
             <td>${lojasTxt(u)}</td>
+            <td>${u.teste === 'liberado' ? pill('good', ic.checkc, 'Liberado') : u.teste ? pill('warn', ic.clock, 'Teste até ' + two(u.teste.getDate()) + '/' + two(u.teste.getMonth() + 1) + ' ' + two(u.teste.getHours()) + ':' + two(u.teste.getMinutes())) : '<span class="muted">—</span>'}</td>
             <td class="muted">${u.ultimoAcesso ? ago(u.ultimoAcesso) : 'Convite enviado'}</td>
             <td class="r">${u.papel !== 'Administrador' ? `<button class="btn btn-danger btn-sm" data-act="rmuser:${u.id}">${ic.trash}Remover</button>` : ''}</td>
           </tr>`).join('')}</tbody>
@@ -948,7 +1352,7 @@
   /* ---------------- drawer (detalhe da nota) ---------------- */
   const overlay = document.createElement('div'); overlay.className = 'overlay'; document.body.appendChild(overlay);
   function openNota(id) {
-    const n = D.notes.find(x => x.id === id); if (!n) return;
+    const n = findNota(id); if (!n) return;
     const s = storeById(n.loja);
     const steps = [[`Emitida no caixa`, dtFull(n.emissao)], [`Caçada pelo coletor`, dtFull(n.coletado)]];
     if (n.status === 'cancelada') steps.push(['Cancelamento registrado', 'Fora do faturamento']);
@@ -961,6 +1365,8 @@
         ${statusPill(n.status)}
         <div class="big-val num">${n.valor ? money(n.valor) : '—'}</div>
         <dl class="dl">
+          <dt>Movimento</dt><dd>${n.mov === 'entrada' ? 'Entrada (compra)' : 'Saída (venda)'}</dd>
+          ${n.mov === 'entrada' ? `<dt>Fornecedor</dt><dd>${esc(n.fornecedor)}</dd>` : ''}
           <dt>Loja</dt><dd>${esc(s.nome)}</dd>
           <dt>CNPJ</dt><dd>${cnpj(s.cnpj)}</dd>
           <dt>Série / nº</dt><dd>${n.serie} / ${int.format(n.numero)}</dd>
@@ -971,6 +1377,7 @@
       </div>
       <div class="drawer-f">
         <button class="btn btn-line" data-copy="${n.chave}">${ic.copy}Copiar chave</button>
+        <button class="btn btn-line" data-pdf="${n.id}">${ic.doc}PDF</button>
         <button class="btn btn-ink" data-xml="${n.id}">${ic.dl}Baixar XML</button>
       </div>`;
     dr.classList.add('on'); dr.setAttribute('aria-hidden', 'false'); overlay.classList.add('on');
@@ -1013,12 +1420,32 @@
         <form id="storeForm" class="eform" novalidate>
           <label class="field"><span>Nome da unidade</span><input type="text" name="nome" required maxlength="60" value="${esc(s.nome)}"></label>
           <label class="field"><span>CNPJ</span><input type="text" name="cnpj" required inputmode="numeric" maxlength="18" value="${cnpj(s.cnpj)}" placeholder="00.000.000/0000-00"><small class="err" data-err="cnpj"></small></label>
+          <label class="field"><span>Razão social</span><input type="text" name="razao" maxlength="80" value="${esc(s.razao || '')}"></label>
           <label class="field"><span>Cidade · UF</span><input type="text" name="cidade" maxlength="60" value="${esc(s.cidade || '')}" placeholder="São Paulo · SP"></label>
           ${foldersField(pastasOf(s))}
+          <label class="field"><span>Guarda dos XMLs (plano)</span><select name="plano">${opts([[1, '1 ano'], [3, '3 anos'], [5, '5 anos (recomendado)']], s.guarda || cfg.coleta.retencao)}</select></label>
           <label class="field"><span>Avisar “sem sinal” depois de</span>
             <select name="limite">${[[1, '1 hora'], [3, '3 horas (padrão)'], [6, '6 horas'], [12, '12 horas'], [24, '24 horas']].map(([h, l]) => `<option value="${h}" ${(s.limiteSemSinal || 3) === h ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
           <label class="switch"><input type="checkbox" name="ativa" ${s.pausada ? '' : 'checked'}><i></i><span><b>Coleta ativa</b><small>Desligue para pausar esta unidade sem apagar o histórico.</small></span></label>
         </form>
+        <section class="ds">
+          <h3>Notas de entrada (SEFAZ)</h3>
+          <p class="muted">Compras da loja, buscadas na SEFAZ com o certificado digital.</p>
+          ${s.cert ? `<div class="cert-ok">${pill('good', ic.checkc, 'Certificado enviado')}<span class="muted">${esc(s.cert.nome)} · ${dtFull(s.cert.em)}</span></div>` : ''}
+          <div class="cert">
+            <label class="field"><span>Certificado A1 (.pfx ou .p12)</span><input type="file" id="certFile" accept=".pfx,.p12"></label>
+            <label class="field"><span>Senha do certificado</span><input type="password" id="certPass" autocomplete="off"></label>
+            <button type="button" class="btn btn-line btn-sm" data-act="cert:${s.id}">${ic.dl}Enviar certificado</button>
+          </div>
+          <small class="hint-t">O Hunter registra a “Ciência da Operação” nas notas novas: é o que a SEFAZ exige para liberar o XML completo.</small>
+        </section>
+        <section class="ds">
+          <h3>Token da unidade</h3>
+          <p class="muted">Chave de acesso do coletor. Mostre só para quem instala.</p>
+          <div class="token"><code id="tkv">${esc(s.token = s.token || genToken())}</code><button type="button" class="btn btn-ghost btn-sm" data-copytoken="${s.id}">${ic.copy}Copiar</button></div>
+          <button type="button" class="btn btn-line btn-sm" data-act="rekey:${s.id}">${ic.key}Gerar novo token</button>
+          <small class="hint-t">Gerar novo token desliga o coletor instalado: baixe e rode o instalador de novo na loja.</small>
+        </section>
         <dl class="dl"><dt>Notas no mês</dt><dd>${int.format(m.notas)}</dd><dt>Faturamento no mês</dt><dd>${money(m.fat)}</dd></dl>
         <div class="danger"><div><b>Remover unidade</b><small>Apaga a loja e os XMLs dela do Hunter. Não dá para desfazer.</small></div><button class="btn btn-danger btn-sm" data-act="rmstore:${s.id}">${ic.trash}Remover</button></div>
       </div>
@@ -1033,7 +1460,7 @@
       if (c.length !== 14) { err.textContent = 'O CNPJ precisa ter 14 dígitos.'; form.cnpj.focus(); return; }
       if (D.stores.some(x => x !== s && x.cnpj === c)) { err.textContent = 'Já existe uma unidade com este CNPJ.'; form.cnpj.focus(); return; }
       const mudouCnpj = c !== s.cnpj;
-      Object.assign(s, { nome, cnpj: c, cidade: f.get('cidade').trim(), pasta: pastas[0], pastas, limiteSemSinal: +f.get('limite'), pausada: !f.get('ativa') });
+      Object.assign(s, { nome, cnpj: c, razao: f.get('razao').trim(), guarda: +f.get('plano'), cidade: f.get('cidade').trim(), pasta: pastas[0], pastas, limiteSemSinal: +f.get('limite'), pausada: !f.get('ativa') });
       closeDrawer(); rerender(); renderUser();
       toast(mudouCnpj ? `${nome} atualizada. CNPJ novo: gere um novo instalador para o caixa.` : `${nome} atualizada`);
     });
@@ -1095,14 +1522,27 @@
     if (d.goloja) { goNotas('all', d.goloja); return; }
     if (d.close !== undefined) { closeDrawer(); return; }
     if (d.copy) { navigator.clipboard?.writeText(d.copy).then(() => toast('Chave de acesso copiada')).catch(() => toast('Não foi possível copiar')); return; }
+    if (d.pdf) {
+      const n = findNota(+d.pdf), s = storeById(n.loja);
+      const html = `<!doctype html><meta charset="utf-8"><title>${n.tipo} ${n.numero}</title><style>body{font:14px/1.5 system-ui;margin:40px auto;max-width:640px;color:#0E1D21}h1{font-size:20px}table{width:100%;border-collapse:collapse;margin:16px 0}td{border:1px solid #ccd;padding:8px}small{color:#677E8A}.k{background:#f4f1e8;font-family:monospace;word-break:break-all}</style>
+<h1>${n.tipo === 'NF-e' ? 'DANFE' : 'DANFCE'} · ${n.tipo} ${n.numero}</h1><small>Documento de demonstração gerado pelo protótipo do Hunter</small>
+<table><tr><td>Emitente</td><td>${esc(n.mov === 'entrada' ? n.fornecedor : s.nome)}</td></tr><tr><td>Destinatário</td><td>${esc(n.mov === 'entrada' ? s.nome : 'Consumidor')}</td></tr><tr><td>Emissão</td><td>${dtFull(n.emissao)}</td></tr><tr><td>Série / nº</td><td>${n.serie} / ${n.numero}</td></tr><tr><td>Valor total</td><td>${money(n.valor)}</td></tr><tr><td>Situação</td><td>${STATUS[n.status].label}</td></tr></table>
+<div class="k">${n.chave}</div><script>setTimeout(()=>print(),300)<\/script>`;
+      const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+      window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 8000);
+      toast('PDF aberto (arquivo de demonstração)');
+      return;
+    }
     if (d.xml) {
-      const n = D.notes.find(x => x.id === +d.xml), s = storeById(n.loja);
+      const n = findNota(+d.xml), s = storeById(n.loja);
       download(`${n.chave}.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Arquivo de demonstração gerado pelo protótipo do Hunter -->\n<nfeProc versao="4.00"><NFe><infNFe Id="NFe${n.chave}"><ide><mod>${n.tipo === 'NF-e' ? 55 : 65}</mod><serie>${n.serie}</serie><nNF>${n.numero}</nNF><dhEmi>${n.emissao.toISOString()}</dhEmi></ide><emit><CNPJ>${s.cnpj}</CNPJ><xNome>${esc(s.nome)}</xNome></emit><total><ICMSTot><vNF>${n.valor.toFixed(2)}</vNF></ICMSTot></total></infNFe></NFe></nfeProc>\n`, 'application/xml');
       toast('XML baixado (arquivo de demonstração)');
       return;
     }
     if (d.resolve) { state.resolved.add(d.resolve); saveResolved(); toast('Alerta marcado como resolvido'); rerender(); return; }
     if (d.dlmes) { dl.mes = +d.dlmes; viewDownloads(); return; }
+
+    if (d.copytoken) { const s = storeById(d.copytoken); navigator.clipboard?.writeText(s.token).then(() => toast('Token copiado')).catch(() => toast('Não foi possível copiar')); return; }
 
     const act = d.act; if (!act) return;
     const [cmd, a, b] = act.split(':');
@@ -1131,6 +1571,21 @@
     if (cmd === 'dlzip') { toast('Download do ZIP (demo: o arquivo real virá do servidor)'); return; }
     if (cmd === 'reopen') { state.resolved.clear(); saveResolved(); rerender(); return; }
     if (cmd === 'editstore') { openStore(a); return; }
+    if (cmd === 'cert') {
+      const s = storeById(a), file = $('#certFile').files[0], pass = $('#certPass').value;
+      if (!file) { toast('Escolha o arquivo do certificado (.pfx ou .p12)'); return; }
+      if (!/\.(pfx|p12)$/i.test(file.name)) { toast('O certificado precisa ser .pfx ou .p12'); return; }
+      if (!pass) { toast('Informe a senha do certificado'); $('#certPass').focus(); return; }
+      s.cert = { nome: file.name, em: new Date() };
+      toast('Certificado enviado (demo: nada saiu do navegador)'); openStore(s.id); return;
+    }
+    if (cmd === 'newclient') {
+      openModal(`<h2>Novo cliente</h2><p class="lead">Cliente é a empresa que contrata o Hunter. Depois, adicione as unidades dele.</p>
+        <label class="field"><span>Nome da empresa ou rede</span><input type="text" name="nome" required maxlength="60"></label>
+        <div class="acts"><button class="btn btn-ghost" value="cancel">Cancelar</button><button class="btn btn-ink" type="submit">Criar cliente</button></div>`,
+        fd => { const t = new Date(); D.clientes.push({ id: 'c' + Date.now(), nome: fd.get('nome').trim(), desde: two(t.getMonth() + 1) + '/' + t.getFullYear(), resumo: { unidades: 0, usuarios: 0, xmls: 0, dez: 0, nov: 0 } }); toast('Cliente criado'); viewClientes(); });
+      return;
+    }
     if (cmd === 'rmstore') {
       const s = storeById(a);
       openModal(`<h2>Remover ${esc(s.nome)}?</h2><p class="lead">A unidade e todos os XMLs dela saem do Hunter, e o coletor deixa de ser aceito. Isso não pode ser desfeito.</p>
@@ -1150,7 +1605,7 @@
       const s = storeById(a);
       openModal(`<h2>Trocar a chave da ${esc(s.nome)}?</h2><p class="lead">O coletor atual para de enviar até você instalar o novo instalador, que já vem com a chave nova. Use quando suspeitar que a chave vazou.</p>
         <div class="acts"><button class="btn btn-ghost" value="cancel">Cancelar</button><button class="btn btn-ink" type="submit">${ic.key}Trocar chave</button></div>`,
-        () => toast(`Chave da ${s.nome} trocada. Baixe o novo instalador.`));
+        () => { s.token = genToken(); toast(`Token da ${s.nome} trocado. Baixe o novo instalador.`); if ($('#drawer').classList.contains('on')) openStore(s.id); });
       return;
     }
     if (cmd === 'addstore') {
@@ -1172,7 +1627,7 @@
       openModal(`<h2>Convidar pessoa</h2><p class="lead">Ela recebe um e-mail para criar a senha.</p>
         <label class="field"><span>Nome</span><input type="text" name="nome" required placeholder="Nome ou escritório"></label>
         <label class="field"><span>E-mail</span><input type="email" name="email" required placeholder="pessoa@empresa.com.br"></label>
-        <label class="field"><span>Papel</span><select name="papel"><option value="Contador">Contador · somente leitura</option><option value="Gerente">Gerente · lojas escolhidas</option><option value="Administrador">Administrador · tudo</option></select></label>
+        <label class="field"><span>Papel</span><select name="papel"><option value="Contador">Contador · somente leitura</option><option value="Operador">Operador · consulta e baixa</option><option value="Administrador">Administrador · tudo</option></select></label>
         <div class="field"><span>Lojas</span><div class="checks">${D.stores.map(s => `<label class="cb"><input type="checkbox" name="lojas" value="${s.id}" checked>${esc(s.nome)}</label>`).join('')}</div></div>
         <div class="acts"><button class="btn btn-ghost" value="cancel">Cancelar</button><button class="btn btn-ink" type="submit">Enviar convite</button></div>`,
         fd => {

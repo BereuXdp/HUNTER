@@ -365,7 +365,32 @@ footer{padding:26px 0 34px}
   .js .reveal{opacity:1;transform:none}
   .hero-end{display:none}
 }
+
+/* ---------- Dropdown "Soluções" ---------- */
+.dd{position:relative}
+.dd-btn{display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;padding:9px 12px;border-radius:999px;color:var(--muted);transition:color .2s,background .2s}
+.dd-btn:hover,.dd.open .dd-btn{color:var(--ink);background:rgba(14,29,33,.07)}
+.dd-btn svg{width:11px;height:11px;transition:transform .25s var(--ease)}
+.dd.open .dd-btn svg{transform:rotate(180deg)}
+.dd-panel{position:absolute;left:-6px;top:calc(100% + 14px);width:min(400px,92vw);padding:10px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 60px -28px rgba(14,29,33,.55);opacity:0;transform:translateY(-6px);pointer-events:none;transition:opacity .22s var(--ease),transform .22s var(--ease)}
+.dd-panel::before{content:"";position:absolute;left:0;right:0;top:-16px;height:16px}
+.dd.open .dd-panel{opacity:1;transform:none;pointer-events:auto}
+.links .dd-item{display:grid;grid-template-columns:46px minmax(0,1fr);gap:14px;align-items:start;padding:14px;border-radius:15px;font-family:var(--sans);font-size:inherit;letter-spacing:0;text-transform:none;color:var(--ink);text-align:left}
+.links .dd-item:hover{background:rgba(14,29,33,.06)}
+.links .dd-item.cur{background:rgba(14,29,33,.05)}
+.dd-ico{width:46px;height:46px;border-radius:13px;background:var(--ink);color:var(--paper);display:grid;place-items:center}
+.dd-ico svg{width:21px;height:21px}
+.dd-t b{display:block;font:600 15.5px/1.25 var(--sans);letter-spacing:-.01em}
+.dd-t span{display:block;margin-top:5px;font:400 13.5px/1.45 var(--sans);color:var(--muted)}
+.dd-t strong{color:var(--ink);font-weight:600}
+@media (max-width:860px){
+  .dd-panel{position:static;width:auto;opacity:1;transform:none;pointer-events:auto;display:none;box-shadow:none;border:0;padding:4px 0 8px;background:transparent}
+  .dd-panel::before{display:none}
+  .dd.open .dd-panel{display:block}
+  .dd-btn{width:100%;justify-content:space-between;padding:15px 14px;font-size:12.5px}
+}
 </style>
+<style>.devmais-credit{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:12px;line-height:1;color:var(--muted);margin:0}.devmais-credit img{height:20px;width:auto;display:block;}.devmais-credit a{color:inherit;text-decoration:underline;text-underline-offset:2px}.devmais-credit a:hover{opacity:.8}</style>
 </head>
 <body id="topo">
 
@@ -376,6 +401,19 @@ footer{padding:26px 0 34px}
       <span>Hunter<small>por Devmais</small></span>
     </a>
     <nav class="links" id="links" aria-label="Seções">
+      <div class="dd" id="dd">
+        <button class="dd-btn" type="button" aria-expanded="false" aria-haspopup="true" aria-controls="ddp">Soluções <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></button>
+        <div class="dd-panel" id="ddp">
+          <a class="dd-item cur" href="/">
+            <span class="dd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l1.5-4h13L20 9M4 9v10h16V9M4 9h16M9 19v-5h6v5"/></svg></span>
+            <span class="dd-t"><b>Hunter para redes</b><span>Coleta as NFC-e e NF-e de cada loja, com painel da rede e ZIP do mês. A partir de <strong>R$ 59</strong>/loja/mês</span></span>
+          </a>
+          <a class="dd-item" href="/contadores/">
+            <span class="dd-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>
+            <span class="dd-t"><b>Hunter para contadores</b><span>Os XMLs dos seus clientes por loja e mês, em acesso somente leitura. <strong>Incluso</strong> no plano do cliente</span></span>
+          </a>
+        </div>
+      </div>
       <a href="#como-funciona">Como funciona</a>
       <a href="#recursos">Recursos</a>
       <a href="#contador">Para o contador</a>
@@ -407,7 +445,7 @@ footer{padding:26px 0 34px}
       <h1 class="h1">O caçador de XMLs<br><em>da sua rede.</em></h1>
       <p class="hero-sub">Ele busca sozinho as NFC-e e NF-e de cada loja, guarda tudo com segurança e deixa o mês pronto para você e seu contador.</p>
       <div class="hero-ctas">
-        <a class="btn btn-ink" href="https://devmais.com">Quero conhecer <span class="arr">→</span></a>
+        <a class="btn btn-ink" href="/cadastro/">Quero conhecer <span class="arr">→</span></a>
         <a class="btn btn-line" href="/login/">Já sou cliente</a>
       </div>
       <p class="hero-note mono"><b></b>Sem pen drive, sem e-mail, sem “manda o XML aí”.</p>
@@ -556,6 +594,7 @@ footer{padding:26px 0 34px}
           <li class="reveal" style="--d:.12s">Notas em contingência marcadas até chegar a autorização</li>
           <li class="reveal" style="--d:.18s">Acesso somente leitura, só às lojas que você escolher</li>
         </ul>
+        <a class="btn btn-glow reveal" href="/contadores/" style="margin-top:28px">Hunter para contadores <span class="arr">→</span></a>
       </div>
       <div class="tree reveal" style="--d:.1s" aria-hidden="true">
         <div class="tree-h"><b><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>hunter-xmls-2026-10.zip</b><span>2.418 arquivos</span></div>
@@ -671,7 +710,7 @@ footer{padding:26px 0 34px}
         <h2>Pare de caçar XML.</h2>
         <div>
           <p>Deixe o Hunter fazer isso. Fale com a Devmais e coloque sua rede no ar.</p>
-          <a class="btn btn-glow" href="https://devmais.com">Quero conhecer <span class="arr">→</span></a>
+          <a class="btn btn-glow" href="/cadastro/">Quero conhecer <span class="arr">→</span></a>
         </div>
       </div>
     </div>
@@ -683,11 +722,13 @@ footer{padding:26px 0 34px}
   <div class="wrap foot">
     <a class="brand" href="#topo"><img src="assets/hunter.svg" alt="" width="30" height="30"><span>Hunter<small>por Devmais</small></span></a>
     <nav aria-label="Rodapé">
+      <a href="/contadores/">Para contadores</a>
       <a href="https://devmais.com">Devmais</a>
       <a href="https://suportemais.com">Suporte+</a>
       <a href="/login/">Área do cliente</a>
     </nav>
     <span class="mono">© 2026 Devmais</span>
+    <div class="devmais-credit"><a href="https://devmais.com" target="_blank" rel="noopener" aria-label="Dev+" style="display:inline-flex"><img src="assets/devmais-logo-dark.svg" alt="Dev+" height="20"></a><span>Desenvolvido por Dev+</span><a href="mailto:atendimento@devmais.com">atendimento@devmais.com</a></div>
   </div>
 </footer>
 
@@ -754,7 +795,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const mb = $('menuBtn');
   const closeMenu = () => { nav.classList.remove('open'); mb.setAttribute('aria-expanded', 'false'); };
   mb.addEventListener('click', () => mb.setAttribute('aria-expanded', nav.classList.toggle('open')));
-  document.querySelectorAll('#links a').forEach(a => a.addEventListener('click', e => {
+  document.querySelectorAll('#links > a').forEach(a => a.addEventListener('click', e => {
     e.preventDefault();
     closeMenu();
     document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
@@ -828,6 +869,19 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }));
 
+  /* --- Menu "Soluções" --- */
+  (() => {
+    const dd = document.getElementById('dd'); if (!dd) return;
+    const btn = dd.querySelector('.dd-btn'), fine = matchMedia('(hover: hover) and (min-width: 861px)');
+    let t;
+    const set = on => { dd.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); };
+    btn.addEventListener('click', () => set(!dd.classList.contains('open')));
+    dd.addEventListener('mouseenter', () => { if (fine.matches) { clearTimeout(t); set(true); } });
+    dd.addEventListener('mouseleave', () => { if (fine.matches) t = setTimeout(() => set(false), 160); });
+    document.addEventListener('click', e => { if (!dd.contains(e.target)) set(false); });
+    addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+  })();
+  
   if (hasA) {
     /* --- Entrada da hero --- */
     A.createTimeline({ defaults: { ease: 'outExpo', duration: 1100 } })

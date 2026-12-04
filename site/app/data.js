@@ -16,15 +16,15 @@ window.HunterData = (() => {
   const HOUR = 36e5, MIN = 6e4;
   const now = new Date();
 
-  const COLETOR_ATUAL = '1.4.2';
+  const COLETOR_ATUAL = '1.2.0';
 
   const stores = [
-    { id: 'centro',    nome: 'Loja Centro',    cnpj: '11222333000181', cidade: 'São Paulo · SP', porte: 70, versao: '1.4.2', pasta: 'C:\\PDV\\XML',            atraso: 18 * MIN },
-    { id: 'shopping',  nome: 'Loja Shopping',  cnpj: '11222333000262', cidade: 'São Paulo · SP', porte: 95, versao: '1.4.2', pasta: 'D:\\Linx\\NFCe\\Autorizadas', atraso: 47 * MIN },
-    { id: 'paulista',  nome: 'Loja Paulista',  cnpj: '11222333000343', cidade: 'São Paulo · SP', porte: 60, versao: '1.4.2', pasta: 'C:\\PDV\\XML',            atraso: 65 * MIN },
-    { id: 'moema',     nome: 'Loja Moema',     cnpj: '11222333000424', cidade: 'São Paulo · SP', porte: 45, versao: '1.4.1', pasta: 'C:\\Saurus\\XML',         atraso: 9 * HOUR + 12 * MIN },
-    { id: 'pinheiros', nome: 'Loja Pinheiros', cnpj: '11222333000505', cidade: 'São Paulo · SP', porte: 55, versao: '1.4.2', pasta: 'C:\\PDV\\XML',            atraso: 25 * MIN },
-    { id: 'campinas',  nome: 'Loja Campinas',  cnpj: '11222333000696', cidade: 'Campinas · SP',  porte: 40, versao: '1.3.9', pasta: 'C:\\Bematech\\XML',      atraso: 101 * MIN },
+    { id: 'centro',    nome: 'Loja Centro',    cnpj: '11222333000181', cidade: 'São Paulo · SP', porte: 70, versao: '1.2.0', pasta: 'C:\\PDV\\XML',            atraso: 18 * MIN },
+    { id: 'shopping',  nome: 'Loja Shopping',  cnpj: '11222333000262', cidade: 'São Paulo · SP', porte: 95, versao: '1.2.0', pasta: 'D:\\Linx\\NFCe\\Autorizadas', atraso: 47 * MIN },
+    { id: 'paulista',  nome: 'Loja Paulista',  cnpj: '11222333000343', cidade: 'São Paulo · SP', porte: 60, versao: '1.2.0', pasta: 'C:\\PDV\\XML',            atraso: 65 * MIN },
+    { id: 'moema',     nome: 'Loja Moema',     cnpj: '11222333000424', cidade: 'São Paulo · SP', porte: 45, versao: '1.1.4', pasta: 'C:\\Saurus\\XML',         atraso: 9 * HOUR + 12 * MIN },
+    { id: 'pinheiros', nome: 'Loja Pinheiros', cnpj: '11222333000505', cidade: 'São Paulo · SP', porte: 55, versao: '1.2.0', pasta: 'C:\\PDV\\XML',            atraso: 25 * MIN },
+    { id: 'campinas',  nome: 'Loja Campinas',  cnpj: '11222333000696', cidade: 'Campinas · SP',  porte: 40, versao: '1.1.0', pasta: 'C:\\Bematech\\XML',      atraso: 101 * MIN },
   ].map(s => ({ ...s, ultimaColeta: new Date(now - s.atraso) }));
 
   // horário de emissão: picos no almoço e no jantar
@@ -89,9 +89,9 @@ window.HunterData = (() => {
   notes.sort((a, b) => b.emissao - a.emissao);
 
   const users = [
-    { id: 1, nome: 'Ana Souza', email: 'ana@sabordecia.com.br', papel: 'Administrador', lojas: 'todas', ultimoAcesso: new Date(now - 2 * HOUR) },
-    { id: 2, nome: 'Carlos Lima', email: 'carlos@sabordecia.com.br', papel: 'Gerente', lojas: ['centro', 'shopping'], ultimoAcesso: new Date(now - 26 * HOUR) },
-    { id: 3, nome: 'Bruna Alves', email: 'bruna@sabordecia.com.br', papel: 'Gerente', lojas: ['paulista', 'moema', 'pinheiros'], ultimoAcesso: new Date(now - 4 * 24 * HOUR) },
+    { id: 1, nome: 'Ana Souza', email: 'ana@sabordecia.com.br', papel: 'Administrador', lojas: 'todas', teste: 'liberado', ultimoAcesso: new Date(now - 2 * HOUR) },
+    { id: 2, nome: 'Carlos Lima', email: 'carlos@sabordecia.com.br', papel: 'Operador', lojas: ['centro', 'shopping'], teste: new Date(+now + 20 * HOUR), ultimoAcesso: new Date(now - 26 * HOUR) },
+    { id: 3, nome: 'Bruna Alves', email: 'bruna@sabordecia.com.br', papel: 'Operador', lojas: ['paulista', 'moema', 'pinheiros'], ultimoAcesso: new Date(now - 4 * 24 * HOUR) },
     { id: 4, nome: 'Escritório Contábil Exato', email: 'fiscal@contabilexato.com.br', papel: 'Contador', lojas: 'todas', ultimoAcesso: new Date(now - 9 * 24 * HOUR) },
   ];
 
@@ -115,5 +115,37 @@ window.HunterData = (() => {
     }
   });
 
-  return { now, start, stores, notes, users, downloads, history, COLETOR_ATUAL };
+  // notas de entrada (compras buscadas na SEFAZ): ficam fora do faturamento
+  const erand = mulberry32(20261204);
+  const FORN = [['Atacadão Distribuidora Ltda', '04123456000190'], ['Bebidas Brasil S.A.', '07765432000155'], ['Hortifruti Vale Verde', '12345098000122'], ['Frigorífico Boa Carne', '09876543000168'], ['Embalagens Prático', '03456789000110']];
+  const entradas = [];
+  stores.forEach(s => {
+    const total = 9 + Math.floor(erand() * 8);
+    for (let i = 0; i < total; i++) {
+      const f = FORN[Math.floor(erand() * FORN.length)];
+      const em = new Date(+start + erand() * (now - start));
+      const coletado = new Date(Math.min(+now, +em + (1 + erand() * 3) * HOUR));
+      const numero = 4000 + Math.floor(erand() * 90000);
+      const d8 = pad(Math.floor(erand() * 1e8), 8);
+      entradas.push({ id: ++uid, tipo: 'NF-e', serie: 1, numero, loja: s.id, emissao: em, coletado, mov: 'entrada', fornecedor: f[0],
+        valor: Math.round((300 + Math.pow(erand(), 1.6) * 5200) * 100) / 100, status: 'autorizada',
+        chave: '35' + pad(em.getFullYear() % 100, 2) + pad(em.getMonth() + 1, 2) + f[1] + '55001' + pad(numero, 9) + '1' + d8 + '0' });
+    }
+  });
+  entradas.sort((a, b) => b.emissao - a.emissao);
+
+  const b64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  stores.forEach(s => {
+    s.uf = 'SP'; s.razao = s.nome.replace('Loja ', 'Sabor & Cia ') + ' Ltda';
+    s.token = Array.from({ length: 43 }, () => b64[Math.floor(erand() * 64)]).join('');
+  });
+
+  // clientes (visão do operador): o primeiro é a rede da demonstração; os outros são só ilustrativos
+  const clientes = [
+    { id: 'sabor', nome: 'Rede Sabor & Cia', desde: '11/2026', lojas: stores.map(s => s.id) },
+    { id: 'bistro', nome: 'Grupo Bistrô Norte', desde: '11/2026', resumo: { unidades: 3, usuarios: 1, xmls: 158788, dez: 458, nov: 8268 } },
+    { id: 'cantina', nome: 'Cantina Família', desde: '11/2026', resumo: { unidades: 1, usuarios: 0, xmls: 1605, dez: 50, nov: 393 } },
+  ];
+
+  return { now, start, stores, notes, entradas, clientes, users, downloads, history, COLETOR_ATUAL };
 })();
