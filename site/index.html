@@ -271,6 +271,9 @@ em{font-style:normal}
 .tier.hit .size i{background:rgba(255,255,255,.2)}
 .tier.hit .size i.on{background:var(--glow)}
 .tier.hit .you{display:inline-block}
+.calc-cta{white-space:nowrap}
+.tier-cta{margin-top:22px;justify-content:center;width:100%}
+.tier.hit .tier-cta{background:var(--paper);color:var(--ink)}
 .tier.wide{grid-column:1/-1;min-height:0;flex-direction:row;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:transparent;border-style:dashed}
 .tier.wide .vol{margin:0}
 .tier.wide p{color:var(--muted);font-size:15px;margin-top:6px}
@@ -651,6 +654,7 @@ footer{padding:26px 0 34px}
     </div>
     <div class="ins-help reveal">
       <button class="btn btn-line" id="helpBtn" type="button" aria-expanded="false" aria-controls="helpBox">Ver tutoriais de uso <span class="arr">→</span></button>
+      <a class="btn btn-line" href="/ajuda/" style="margin-left:10px">Central de ajuda <span class="arr">→</span></a>
       <div class="hp" id="helpBox" hidden>
         <input class="hp-search" id="hq" type="search" placeholder="Buscar tutorial (ex.: instalar, contador, nota)" autocomplete="off" aria-label="Buscar nos tutoriais">
         <div class="hp-chips" id="hc"></div>
@@ -727,7 +731,7 @@ footer{padding:26px 0 34px}
       <div><h3>Calcule o seu</h3><p>Informe quantas lojas e quantas notas cada uma emite por mês.</p></div>
       <label><span>Número de lojas</span><input id="cLojas" type="number" inputmode="numeric" min="1" max="999" value="3"></label>
       <label><span>Notas por loja, por mês</span><input id="cNotas" type="number" inputmode="numeric" min="0" step="100" value="3000"></label>
-      <div class="calc-out" aria-live="polite"><p id="cTxt">Faixa até 5.000 notas · R$ 89 por loja</p><div><p>Estimativa</p><b id="cTotal">R$ 267<small> / mês</small></b></div></div>
+      <div class="calc-out" aria-live="polite"><p id="cTxt">Faixa até 5.000 notas · R$ 89 por loja</p><div><p>Estimativa</p><b id="cTotal">R$ 267<small> / mês</small></b></div><a class="btn btn-ink calc-cta" href="/cadastro/">Testar 3 dias grátis <span class="arr">→</span></a></div>
     </div>
 
     <div class="tiers" id="tiers">
@@ -736,24 +740,28 @@ footer{padding:26px 0 34px}
         <h3 class="vol">Até 2.000 notas</h3>
         <div class="size" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
         <div class="val"><span class="cur">R$</span>59<small>por loja, por mês</small></div>
+        <a class="btn btn-ink tier-cta" href="/cadastro/?faixa=1">Testar 3 dias grátis <span class="arr">→</span></a>
       </article>
       <article class="tier reveal" data-max="5000" data-price="89" style="--d:0.06s">
         <span class="mono">Faixa 2<span class="you mono">Sua estimativa</span></span>
         <h3 class="vol">Até 5.000 notas</h3>
         <div class="size" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div>
         <div class="val"><span class="cur">R$</span>89<small>por loja, por mês</small></div>
+        <a class="btn btn-ink tier-cta" href="/cadastro/?faixa=2">Testar 3 dias grátis <span class="arr">→</span></a>
       </article>
       <article class="tier reveal" data-max="15000" data-price="149" style="--d:0.12s">
         <span class="mono">Faixa 3<span class="you mono">Sua estimativa</span></span>
         <h3 class="vol">Até 15.000 notas</h3>
         <div class="size" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
         <div class="val"><span class="cur">R$</span>149<small>por loja, por mês</small></div>
+        <a class="btn btn-ink tier-cta" href="/cadastro/?faixa=3">Testar 3 dias grátis <span class="arr">→</span></a>
       </article>
       <article class="tier reveal" data-max="40000" data-price="249" style="--d:0.18s">
         <span class="mono">Faixa 4<span class="you mono">Sua estimativa</span></span>
         <h3 class="vol">Até 40.000 notas</h3>
         <div class="size" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
         <div class="val"><span class="cur">R$</span>249<small>por loja, por mês</small></div>
+        <a class="btn btn-ink tier-cta" href="/cadastro/?faixa=4">Testar 3 dias grátis <span class="arr">→</span></a>
       </article>
       <article class="tier wide reveal" style="--d:.24s">
         <div><span class="mono">Redes grandes<span class="you mono" style="margin-left:10px">Sua estimativa</span></span><h3 class="vol" style="margin-top:12px">Acima de 40.000 notas</h3><p>Volume alto tem condição própria. Fale com a Devmais.</p></div>
@@ -803,6 +811,7 @@ footer{padding:26px 0 34px}
     <a class="brand" href="#topo"><img src="assets/hunter.svg" alt="" width="30" height="30"><span>Hunter<small>por Devmais</small></span></a>
     <nav aria-label="Rodapé">
       <a href="/contadores/">Para contadores</a>
+      <a href="/ajuda/">Central de ajuda</a>
       <a href="https://devmais.com">Devmais</a>
       <a href="https://suportemais.com">Suporte+</a>
       <a href="/login/">Área do cliente</a>
@@ -1053,12 +1062,15 @@ window.addEventListener('DOMContentLoaded', () => {
     const idx = n === 0 ? -1 : TIERS.findIndex(([max]) => n <= max);
     const big = n > 40000;
     cards.forEach((c, i) => c.classList.toggle('hit', big ? i === cards.length - 1 : i === idx));
+    setCta(n === 0 || n > 40000 ? 0 : idx + 1, l);
     if (n === 0) { txt.textContent = 'Informe as notas por loja para ver a faixa.'; total.innerHTML = '—'; return; }
     if (big) { txt.textContent = 'Acima de 40.000 notas por loja'; total.innerHTML = 'Sob consulta'; return; }
     const [max, price] = TIERS[idx];
     txt.textContent = 'Faixa até ' + max.toLocaleString('pt-BR') + ' notas · ' + brl(price) + ' por loja';
     total.innerHTML = brl(price * l) + '<small> / mês' + (l > 1 ? ' · ' + l + ' lojas' : '') + '</small>';
   }
+  const cta = document.querySelector('.calc-cta');
+  const setCta = (f, l) => { cta.href = '/cadastro/' + (f ? '?faixa=' + f + '&lojas=' + l : ''); };
   [lojas, notas].forEach(i => i.addEventListener('input', calc));
   calc();
 })();

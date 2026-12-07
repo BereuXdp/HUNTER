@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de ajuda · Hunter</title>
+<meta name="description" content="Como o Hunter funciona: coletor, lojas, notas fiscais, ZIP do mês, alertas, equipe, contador e planos.">
+<meta name="theme-color" content="#EFE6D7">
+<link rel="icon" href="../assets/hunter.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#0E1D21;--petrol:#224347;--paper:#EFE6D7;--card:#F8F2E7;--link:#224347;--tint:#F8F2E7;--tint-line:rgba(14,29,33,.14);--glow:#B6DDF5;--muted:#5b6a6d;--line:rgba(14,29,33,.14);
+  --sans:"Geist",system-ui,-apple-system,Segoe UI,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{background:var(--paper);color:var(--ink);font:400 16.5px/1.65 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--link);text-underline-offset:3px}
+button{font:inherit;color:inherit}
+.top{display:flex;justify-content:space-between;align-items:center;padding:22px clamp(20px,4vw,56px)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:600}
+.brand img{width:32px;height:32px}
+.brand small{display:block;font:500 10px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;opacity:.55;margin-top:4px}
+.back{font-weight:500;font-size:15px;text-decoration:none;color:var(--ink)}
+.back:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:260px minmax(0,720px);gap:clamp(32px,5vw,72px);justify-content:center;padding:0 clamp(20px,4vw,56px)}
+.side{position:sticky;top:28px;align-self:start;margin-top:clamp(24px,5vw,56px);padding-top:6px}
+.side-t{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;padding-left:12px}
+.side ol{list-style:none;margin:0;padding:0}
+.side a.l{display:flex;gap:12px;align-items:center;padding:10px 12px;border-left:2px solid transparent;border-radius:0 10px 10px 0;color:#34464a;text-decoration:none;font-size:15px;line-height:1.3}
+.side a.l span{flex:none;width:24px;height:24px;border-radius:50%;background:rgba(14,29,33,.07);display:grid;place-items:center;font:600 12px var(--sans)}
+.side a.l:hover{background:rgba(14,29,33,.05)}
+.side a.l.on{background:rgba(182,221,245,.55);border-left-color:var(--ink);color:var(--ink);font-weight:600}
+.side a.l.on span{background:var(--ink);color:var(--paper)}
+.side hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.side a.q{display:block;padding:6px 12px;color:var(--muted);font-size:15px;text-decoration:none}
+.side a.q:hover{color:var(--ink)}
+article{min-width:0;padding:clamp(24px,5vw,56px) 0 80px}
+.tag{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:rgba(248,242,231,.7);font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase}
+.tag::before{content:"";width:16px;height:4px;background:var(--glow)}
+h1{font:400 clamp(34px,5vw,48px)/1.1 var(--sans);letter-spacing:-.035em;margin:30px 0 14px}
+.sub{color:var(--muted);font-size:15px;line-height:1.55}
+.toc{margin-top:30px;padding:20px 22px;border:1px solid var(--tint-line);background:var(--tint);border-radius:16px}
+.toc b{display:block;font-size:14px;margin-bottom:10px}
+.toc ol{list-style:none;columns:2;column-gap:28px;counter-reset:t}
+.toc li{counter-increment:t;break-inside:avoid;margin:4px 0;font-size:16px}
+.toc li::before{content:counter(t) ". ";color:var(--muted)}
+.toc a{font-weight:600}
+.allbtn{display:block;margin:18px 0 0 auto;padding:10px 20px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
+.allbtn:hover{background:#fff}
+details.s{margin-top:8px;border:0}
+details.s>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0 10px}
+details.s>summary::-webkit-details-marker{display:none}
+details.s>summary h2{font:600 clamp(20px,2.4vw,24px)/1.2 var(--sans);letter-spacing:-.02em}
+details.s>summary i{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--card);position:relative;color:var(--ink)}
+details.s>summary i::before,details.s>summary i::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:2px;margin-top:-1px;background:currentColor;border-radius:2px;transition:transform .25s}
+details.s>summary i::after{transform:rotate(90deg)}
+details.s[open]>summary i::before{transform:rotate(45deg)}
+details.s[open]>summary i::after{transform:rotate(-45deg)}
+.body>*+*{margin-top:16px}
+.body p{color:#26373c}
+.body ul{padding-left:22px}
+.body li{margin:8px 0;color:#26373c}
+.body li::marker{color:var(--petrol)}
+.body b{color:var(--ink);font-weight:600}
+.body code{font:500 .88em var(--mono);background:rgba(14,29,33,.07);padding:2px 6px;border-radius:5px}
+.dl{display:grid;gap:10px}
+.dl div{padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.dl div>b{display:flex;align-items:center;gap:9px}
+.dl div>b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#9aa4a6)}
+.dl p{margin-top:4px;font-size:15.5px}
+fig{display:block}
+figure{margin-top:18px}
+figure button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:none;cursor:zoom-in;box-shadow:0 18px 40px -28px rgba(14,29,33,.4)}
+figure img{display:block;width:100%;height:auto}
+figcaption{margin-top:9px;font-size:14px;color:var(--muted);text-align:center}
+.note{padding:16px 18px;border-radius:12px;background:#f6e7c8;border:1px solid #e3cd9b;font-size:15.5px}
+.note b{color:#7a4a00}
+.info{padding:16px 18px;border-radius:12px;background:var(--tint);border:1px solid var(--tint-line);font-size:15.5px}
+.eq{padding:14px 18px;border-radius:12px;background:rgba(14,29,33,.06);font-size:15.5px}
+.end{margin-top:44px;padding-top:24px;border-top:1px solid var(--line)}
+.end h2{font:600 22px/1.2 var(--sans);letter-spacing:-.02em}
+.end p{margin-top:8px;color:#26373c}
+.cta{display:inline-flex;margin-top:18px;padding:13px 24px;border-radius:999px;background:var(--ink);color:#F6F0E5;font-weight:600;text-decoration:none}
+.cta:hover{background:var(--petrol)}
+.zoom{position:fixed;inset:0;z-index:50;background:rgba(14,29,33,.86);display:grid;place-items:center;padding:24px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:90vh;border-radius:10px}
+footer{border-top:1px solid var(--line);margin-top:20px;padding:22px 20px;text-align:center;font-size:13px;color:var(--muted)}
+footer img{height:18px;vertical-align:middle;margin:0 6px}
+.toc{display:none}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr);padding:0 20px}.side{display:none}.toc{display:block}}
+@media (max-width:620px){.toc ol{columns:1}.top{padding:16px 20px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../"><img src="../assets/hunter.svg" alt="" width="32" height="32"><span>Hunter<small>por Devmais</small></span></a>
+  <a class="back" href="../">← Voltar ao site</a>
+</header>
+
+<div class="layout">
+<aside class="side" aria-label="Nesta página"><p class="side-t">Nesta página</p><ol>
+<li><a class="l" href="#coletor"><span>1</span>O coletor e a coleta</a></li>
+<li><a class="l" href="#situacoes"><span>2</span>Situações de uma loja</a></li>
+<li><a class="l" href="#notas"><span>3</span>Notas fiscais</a></li>
+<li><a class="l" href="#entradas"><span>4</span>Notas de compra e certificado</a></li>
+<li><a class="l" href="#zip"><span>5</span>O ZIP do mês</a></li>
+<li><a class="l" href="#alertas"><span>6</span>Alertas</a></li>
+<li><a class="l" href="#equipe"><span>7</span>Equipe e contador</a></li>
+<li><a class="l" href="#planos"><span>8</span>Planos e faixas</a></li>
+<li><a class="l" href="#guarda"><span>9</span>Guarda dos XMLs e segurança</a></li>
+<li><a class="l" href="#duvidas"><span>10</span>Perguntas comuns</a></li>
+</ol><hr><a class="q" href="#fim">Ainda com dúvida?</a></aside>
+<article>
+  <span class="tag">Central de ajuda</span>
+  <h1>Como o Hunter funciona</h1>
+  <p class="sub">O que acontece com cada nota, cada loja e cada acesso dentro do sistema.<br>As imagens são telas do painel do Hunter com dados de exemplo.</p>
+
+  <nav class="toc" aria-label="Nesta página">
+    <b>Nesta página</b>
+    <ol>
+      <li><a href="#coletor">O coletor e a coleta</a></li>
+      <li><a href="#situacoes">Situações de uma loja</a></li>
+      <li><a href="#notas">Notas fiscais</a></li>
+      <li><a href="#entradas">Notas de compra e certificado</a></li>
+      <li><a href="#zip">O ZIP do mês</a></li>
+      <li><a href="#alertas">Alertas</a></li>
+      <li><a href="#equipe">Equipe e contador</a></li>
+      <li><a href="#planos">Planos e faixas</a></li>
+      <li><a href="#guarda">Guarda dos XMLs e segurança</a></li>
+      <li><a href="#duvidas">Perguntas comuns</a></li>
+    </ol>
+  </nav>
+  <button class="allbtn" id="allBtn" type="button">Recolher tudo</button>
+
+  <details class="s" id="coletor" open>
+    <summary><h2>1. O coletor e a coleta</h2><i></i></summary>
+    <div class="body">
+      <p>Cada loja tem um coletor, um programa pequeno instalado no computador do caixa. Ele lê a pasta onde o sistema do caixa (PDV) salva os XMLs e envia tudo para o Hunter, sem ninguém precisar fazer nada.</p>
+      <ul>
+        <li><b>Instalador pronto:</b> no cartão da loja, o botão <b>Instalador</b> baixa o coletor já configurado para aquela loja. Extraia o ZIP e dê dois cliques em <code>instalar.bat</code>.</li>
+        <li><b>A cada 2 horas:</b> o coletor envia as notas novas a cada 2 horas e também quando o computador liga. Não precisa deixar nada aberto.</li>
+        <li><b>Sem internet:</b> as notas ficam na pasta da loja e sobem quando a conexão voltar. Nada se perde.</li>
+        <li><b>Notas antigas:</b> cada rodada envia até 5.000 XMLs. Para mandar tudo de uma vez, abra o menu do coletor e escolha <b>Enviar tudo agora</b>.</li>
+        <li><b>Só do CNPJ da loja:</b> o Hunter confere o CNPJ de cada XML. Nota de outro CNPJ é rejeitada, e o motivo aparece na página da loja.</li>
+      </ul>
+      <figure><button type="button" data-z="lojas"><img src="../assets/ajuda/lojas.jpg" alt="Lista de lojas no painel" loading="lazy"></button><figcaption>Cada loja tem seu cartão, com o status do coletor e o botão Instalador.</figcaption></figure>
+      <figure><button type="button" data-z="adicionar-loja"><img src="../assets/ajuda/adicionar-loja.jpg" alt="Janela Adicionar loja" loading="lazy"></button><figcaption>Para cadastrar uma loja: nome, CNPJ e a pasta onde o PDV salva os XMLs.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="situacoes" open>
+    <summary><h2>2. Situações de uma loja</h2><i></i></summary>
+    <div class="body">
+      <p>No painel, cada loja mostra a situação do coletor:</p>
+      <div class="dl">
+        <div style="--c:#c9a227"><b>Aguardando instalação</b><p>A loja foi cadastrada, mas o coletor ainda não enviou a primeira nota.</p></div>
+        <div style="--c:#2e9e63"><b>Online</b><p>O coletor está enviando normalmente.</p></div>
+        <div style="--c:#d6453d"><b>Sem sinal</b><p>A loja ficou sem enviar por mais tempo que o definido (3 horas por padrão). O computador pode estar desligado ou sem internet.</p></div>
+        <div style="--c:#8a979b"><b>Pausada</b><p>Você desligou a <b>Coleta ativa</b> da unidade. O histórico fica guardado.</p></div>
+      </div>
+      <p>Para uma loja que aparece <b>Sem sinal</b>: ligue o computador do caixa e espere a próxima rodada (até 2 horas). Se continuar, abra o <code>hunter-agente.exe</code> como administrador e escolha <b>Ver situação</b>, ou baixe o instalador da loja e rode de novo.</p>
+      <div class="info"><b>Token da loja.</b> O token é a chave que liga o coletor à loja. Se gerar um novo, o coletor antigo para de funcionar: baixe o instalador de novo e rode no computador do caixa.</div>
+      <figure><button type="button" data-z="loja-dash"><img src="../assets/ajuda/loja-dash.jpg" alt="Painel de uma loja" loading="lazy"></button><figcaption>O painel de uma loja: números, histórico por mês e últimas notas.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="notas" open>
+    <summary><h2>3. Notas fiscais</h2><i></i></summary>
+    <div class="body">
+      <p>Em <b>Notas fiscais</b> você encontra qualquer nota coletada. Busque pelo número, pela chave de acesso (inteira ou parte) ou pelo nome da loja.</p>
+      <ul>
+        <li><b>Tipo:</b> NFC-e, NF-e e CF-e SAT.</li>
+        <li><b>Movimento:</b> saídas são as vendas, entradas são as compras.</li>
+        <li><b>Período e loja:</b> Hoje, 7 dias, mês atual, mês anterior, e a lista de lojas.</li>
+        <li><b>XML, PDF e CSV:</b> cada linha tem os botões <b>PDF</b> e <b>XML</b>, e <b>Exportar CSV</b> baixa exatamente o que está filtrado na tela. O XML é o arquivo original, como foi emitido.</li>
+      </ul>
+      <p>Cada nota está sempre em uma destas situações:</p>
+      <div class="dl">
+        <div style="--c:#2e9e63"><b>Autorizada</b><p>A SEFAZ autorizou a nota.</p></div>
+        <div style="--c:#d6453d"><b>Cancelada</b><p>A nota foi cancelada. Os cancelamentos ficam fora do faturamento.</p></div>
+        <div style="--c:#c9a227"><b>Em contingência</b><p>Nota emitida sem internet, ainda sem autorização da SEFAZ. Quando a versão autorizada chega, o Hunter atualiza sozinho.</p></div>
+        <div style="--c:#8a979b"><b>Inutilizada</b><p>Numeração que foi inutilizada junto à SEFAZ.</p></div>
+      </div>
+      <div class="note"><b>Contingência demorada.</b> Uma nota em contingência por pouco tempo é normal. Depois de 24 horas sem autorização o painel mostra um alerta, e o caminho é abrir o sistema do caixa e transmitir as notas pendentes.</div>
+      <figure><button type="button" data-z="notas"><img src="../assets/ajuda/notas.jpg" alt="Tela de Notas fiscais" loading="lazy"></button><figcaption>Período, loja, busca, tipo e movimento ficam no alto da tela.</figcaption></figure>
+      <figure><button type="button" data-z="nota-detalhe"><img src="../assets/ajuda/nota-detalhe.jpg" alt="Detalhe de uma nota" loading="lazy"></button><figcaption>Clique numa linha para ver os detalhes, copiar a chave ou baixar.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="entradas" open>
+    <summary><h2>4. Notas de compra e certificado</h2><i></i></summary>
+    <div class="body">
+      <p>Além das vendas, o Hunter pode buscar na SEFAZ as notas que a loja <b>recebeu</b> dos fornecedores. Para isso ele precisa do certificado digital A1 da loja.</p>
+      <ul>
+        <li><b>Envie o certificado:</b> na edição da loja, seção <b>Notas de entrada (SEFAZ)</b>, escolha o arquivo <code>.pfx</code> ou <code>.p12</code>, digite a senha e clique em <b>Enviar certificado</b>.</li>
+        <li><b>Ciência da operação:</b> o Hunter registra a Ciência da Operação nas notas novas, que é o que a SEFAZ exige para liberar o XML completo.</li>
+        <li><b>Consulta:</b> em Notas fiscais, filtre <b>Movimento › Entradas (compras)</b>. Elas aparecem com a etiqueta “Entrada”.</li>
+      </ul>
+      <div class="eq">As entradas não somam no faturamento. O certificado fica por loja: cada CNPJ usa o seu.</div>
+      <figure><button type="button" data-z="loja-cert"><img src="../assets/ajuda/loja-cert.jpg" alt="Certificado digital da loja" loading="lazy"></button><figcaption>O certificado A1 é enviado na edição da loja.</figcaption></figure>
+      <figure><button type="button" data-z="notas-entrada"><img src="../assets/ajuda/notas-entrada.jpg" alt="Notas de entrada" loading="lazy"></button><figcaption>Filtre Movimento › Entradas para ver as compras.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="zip" open>
+    <summary><h2>5. O ZIP do mês</h2><i></i></summary>
+    <div class="body">
+      <p>Em <b>Downloads</b> você gera um ZIP com os XMLs do período, separado por loja (CNPJ) e por mês. O mês anterior já vem selecionado.</p>
+      <ul>
+        <li><b>Escolha as lojas:</b> todas, ou só as que o contador atende.</li>
+        <li><b>Defina o que entra:</b> inclua ou não cancelamentos, inutilizações e notas em contingência.</li>
+        <li><b>O arquivo:</b> vem como <code>hunter-xmls-AAAA-MM.zip</code>, junto com a planilha de resumo.</li>
+        <li><b>Mês grande:</b> períodos com muitos arquivos demoram um pouco para gerar. Escolha um período menor se precisar.</li>
+      </ul>
+      <p>Em vez de enviar o ZIP, você pode dar um login ao contador (veja <a href="#equipe">Equipe e contador</a>). Ele baixa sozinho, quando quiser.</p>
+      <figure><button type="button" data-z="downloads"><img src="../assets/ajuda/downloads.jpg" alt="Tela de Downloads" loading="lazy"></button><figcaption>Escolha o mês e as lojas, defina o que entra e baixe o ZIP.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="alertas" open>
+    <summary><h2>6. Alertas</h2><i></i></summary>
+    <div class="body">
+      <p>O ponto laranja no menu e no sino indica que há avisos. Cada alerta tem uma cor:</p>
+      <div class="dl">
+        <div style="--c:#d6453d"><b>Vermelho</b><p>Loja sem sinal.</p></div>
+        <div style="--c:#e8892b"><b>Laranja</b><p>Nota em contingência há mais de 24 horas.</p></div>
+        <div style="--c:#2f7fc8"><b>Azul</b><p>Informação, como um coletor desatualizado.</p></div>
+      </div>
+      <p>Cada alerta traz botões como <b>Ver loja</b>, <b>Ver notas</b> ou <b>Baixar instalador</b>. Quando tratar, clique em <b>Resolvido</b>. Dá para reabrir os resolvidos na mesma tela. Em Configurações você escolhe quais eventos também geram e-mail.</p>
+      <figure><button type="button" data-z="alertas"><img src="../assets/ajuda/alertas.jpg" alt="Tela de Alertas" loading="lazy"></button><figcaption>Cada alerta traz botões de ação e o botão Resolvido.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="equipe" open>
+    <summary><h2>7. Equipe e contador</h2><i></i></summary>
+    <div class="body">
+      <p>Em <b>Equipe e contador</b> você convida pessoas, escolhe o papel de cada uma e marca as lojas que ela pode ver. A pessoa recebe um e-mail para criar a senha.</p>
+      <div class="dl">
+        <div style="--c:#224347"><b>Administrador</b><p>Acessa tudo: lojas, notas, downloads, equipe e configurações.</p></div>
+        <div style="--c:#2f7fc8"><b>Operador</b><p>Consulta e baixa.</p></div>
+        <div style="--c:#2e9e63"><b>Contador</b><p>Somente leitura. Entra com login próprio e não consegue alterar nada.</p></div>
+      </div>
+      <p>Para tirar o acesso de alguém, use <b>Remover</b> na linha da pessoa. O acesso termina na hora.</p>
+      <figure><button type="button" data-z="acessos"><img src="../assets/ajuda/acessos.jpg" alt="Tela de Equipe e contador" loading="lazy"></button><figcaption>A lista mostra o papel, o acesso e o último acesso de cada pessoa.</figcaption></figure>
+      <figure><button type="button" data-z="convidar"><img src="../assets/ajuda/convidar.jpg" alt="Janela Convidar pessoa" loading="lazy"></button><figcaption>Informe nome, e-mail, papel e as lojas que a pessoa pode ver.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="planos" open>
+    <summary><h2>8. Planos e faixas</h2><i></i></summary>
+    <div class="body">
+      <p>O valor é <b>por loja, por mês</b>, conforme a quantidade de notas emitidas pela loja.</p>
+      <div class="dl">
+        <div><b>Faixa 1</b><p>Até 2.000 notas por mês · R$ 59 por loja.</p></div>
+        <div><b>Faixa 2</b><p>Até 5.000 notas por mês · R$ 89 por loja.</p></div>
+        <div><b>Faixa 3</b><p>Até 15.000 notas por mês · R$ 149 por loja.</p></div>
+        <div><b>Faixa 4</b><p>Até 40.000 notas por mês · R$ 249 por loja.</p></div>
+        <div><b>Acima de 40.000</b><p>Sob consulta. Fale com a Devmais.</p></div>
+      </div>
+      <p>Em todas as faixas estão incluídos coleta automática, painel da rede, ZIP do mês e acesso do contador. No cartão de cada loja você vê o uso do mês, por exemplo “188 de 2.000 neste mês”.</p>
+      <div class="eq">Todo cadastro novo começa com 3 dias de teste grátis, sem cartão.</div>
+    </div>
+  </details>
+
+  <details class="s" id="guarda" open>
+    <summary><h2>9. Guarda dos XMLs e segurança</h2><i></i></summary>
+    <div class="body">
+      <ul>
+        <li><b>Guarda:</b> cada loja guarda os XMLs por 1, 3 ou 5 anos. A recomendada é de 5 anos, que é o que a legislação fiscal pede. Prazos menores apagam arquivos antigos de forma definitiva.</li>
+        <li><b>Pausar ou remover:</b> desligar a <b>Coleta ativa</b> pausa a loja sem apagar nada. <b>Remover</b> apaga a loja e os XMLs dela, e não dá para desfazer.</li>
+        <li><b>Senha e sessões:</b> em Configurações › Segurança você troca a senha, liga a verificação em duas etapas e encerra sessões que não reconhece.</li>
+        <li><b>Acesso por loja:</b> cada pessoa só enxerga as lojas que você marcou para ela.</li>
+      </ul>
+      <figure><button type="button" data-z="loja-edit"><img src="../assets/ajuda/loja-edit.jpg" alt="Editar unidade" loading="lazy"></button><figcaption>Na edição da unidade: dados, pastas, guarda dos XMLs e coleta ativa.</figcaption></figure>
+    </div>
+  </details>
+
+  <details class="s" id="duvidas" open>
+    <summary><h2>10. Perguntas comuns</h2><i></i></summary>
+    <div class="body">
+      <ul>
+        <li><b>Instalei agora e as notas antigas ainda não apareceram.</b> Cada rodada envia até 5.000 XMLs, e o resto vai nas próximas, a cada 2 horas. Para mandar tudo de uma vez, use <b>Enviar tudo agora</b> no coletor.</li>
+        <li><b>A internet da loja caiu. Perdi alguma nota?</b> Não. Os XMLs continuam na pasta do sistema e o coletor envia tudo quando a conexão voltar.</li>
+        <li><b>O que são os “rejeitados”?</b> XMLs que o Hunter não aceita, por exemplo de outro CNPJ. O motivo aparece na página da loja e em <b>Ver situação</b>.</li>
+        <li><b>Apareceu “Abra como administrador” ou “Permission denied”.</b> Clique com o botão direito no <code>hunter-agente.exe</code> e escolha <b>Executar como administrador</b>.</li>
+        <li><b>Gerei um token novo e a loja parou de enviar.</b> O token novo desliga o coletor antigo. Baixe o instalador de novo na página da loja e rode no computador do caixa.</li>
+      </ul>
+      <figure><button type="button" data-z="visao"><img src="../assets/ajuda/visao.jpg" alt="Visão geral do painel" loading="lazy"></button><figcaption>A Visão geral reúne o faturamento, as notas e a situação de cada loja.</figcaption></figure>
+    </div>
+  </details>
+
+  <div class="end" id="fim">
+    <h2>Ainda com dúvida?</h2>
+    <p>Fale com a Suporte+ em <a href="https://suportemais.com" target="_blank" rel="noopener">suportemais.com</a>. Se você já é cliente, o painel também tem uma central de ajuda com tutoriais passo a passo.</p>
+    <a class="cta" href="../cadastro/">Testar 3 dias grátis →</a>
+  </div>
+</article>
+</div>
+
+<footer>© 2026 Devmais · <a href="https://devmais.com" target="_blank" rel="noopener" aria-label="Dev+"><img src="../assets/devmais-logo-dark.svg" alt="Dev+"></a> Desenvolvido por Dev+</footer>
+
+<script>
+const secs = [...document.querySelectorAll('details.s')], btn = document.getElementById('allBtn');
+const sync = () => { btn.textContent = secs.every(d => !d.open) ? 'Expandir tudo' : 'Recolher tudo'; };
+btn.addEventListener('click', () => { const open = secs.every(d => !d.open); secs.forEach(d => { d.open = open; }); sync(); });
+secs.forEach(d => d.addEventListener('toggle', sync));
+document.querySelectorAll('.toc a').forEach(a => a.addEventListener('click', () => { const d = document.querySelector(a.getAttribute('href')); if (d) d.open = true; }));
+document.querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => {
+  const o = document.createElement('div'); o.className = 'zoom';
+  o.innerHTML = '<img src="../assets/ajuda/' + b.dataset.z + '.jpg" alt="">';
+  const close = () => { o.remove(); removeEventListener('keydown', k); };
+  const k = e => { if (e.key === 'Escape') close(); };
+  o.addEventListener('click', close); addEventListener('keydown', k); document.body.appendChild(o);
+}));
+const links=[...document.querySelectorAll('.side a.l')];
+const spy=()=>{let cur=secs[0].id;secs.forEach(d=>{if(d.getBoundingClientRect().top<window.innerHeight*0.35)cur=d.id});
+  links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+cur))};
+addEventListener('scroll',spy,{passive:true});spy();
+links.forEach(a=>a.addEventListener('click',()=>{const d=document.querySelector(a.getAttribute('href'));if(d)d.open=true}));
+if (location.hash) { const d = document.querySelector(location.hash); if (d && d.matches('details')) d.open = true; }
+</script>
+</body>
+</html>
